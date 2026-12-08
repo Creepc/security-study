@@ -3,6 +3,7 @@
 const chapters = window.STUDY_DATA.sort((a, b) => a.id - b.id);
 const priorities = { core: "최우선", study: "공부 필요", later: "시간 남으면" };
 const questionTypes = { choice: "객관식", short: "단답형", written: "서술형" };
+const lectures = window.LECTURES ?? {};
 const chapterColors = {
   5: ["#e8edf9", "#405887"], 6: ["#f6ebe4", "#75472d"],
   7: ["#e1f3ef", "#17645b"], 8: ["#e6edf9", "#3a5380"],
@@ -67,7 +68,7 @@ function updateReviewCount() {
 
 function renderNavigation(active) {
   const links = [
-    ["home", "⌂", "학습 홈"], ["mock", "▤", "기말 모의고사"], ["review", "↻", "오답 노트"]
+    ["home", "⌂", "학습 홈"], ["lectures/7", "▸", "영상 강의"], ["mock", "▤", "기말 모의고사"], ["review", "↻", "오답 노트"]
   ];
   const primary = links.map(([key, icon, label]) => `<a class="nav-link" href="#${key}" ${active === key ? 'aria-current="page"' : ""}><span class="nav-icon" aria-hidden="true">${icon}</span>${label}</a>`).join("");
   const lessons = chapters.map(chapter => `<a class="nav-link" href="${chapterUrl(chapter.id)}" ${active === chapter.id ? 'aria-current="page"' : ""}><span class="nav-number">${String(chapter.id).padStart(2, "0")}</span>${safe(chapter.title)}</a>`).join("");
@@ -97,8 +98,8 @@ function renderHome() {
   return `<section class="hero">
       <div class="hero-copy"><div class="hero-kicker">5~10장 기말고사 범위</div>
       <h1>컴퓨터보안 기말고사</h1>
-      <p class="hero-description">공부할 개념을 고르고, 기출 유형에 맞춰 계산하고 설명해 보세요.</p>
-      <div class="actions"><a class="button light" href="${chapterUrl(7, "learn", 0)}">플레이페어 시작</a><a class="button ghost" href="#mock">기말 모의고사</a></div></div>${icon}
+      <p class="hero-description">짧은 영상으로 원리를 이해하고, 기출 유형에 맞춰 계산하고 설명해 보세요.</p>
+      <div class="actions"><a class="button light" href="#lectures/7"><span aria-hidden="true">▸</span> 영상 강의 먼저 보기</a><a class="button ghost" href="#mock">기말 모의고사</a></div></div>${icon}
     </section>
     <div class="dashboard-lower">
       <section class="section"><div class="section-head"><div><h2>장별 학습</h2><p class="muted">핵심 개념 · 도식 · 유형별 문제</p></div></div><div class="chapter-grid">${cards}</div></section>
@@ -142,12 +143,49 @@ function renderLesson(chapter, lesson, index, open) {
   </details>`;
 }
 
+function durationLabel(seconds) {
+  return Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
+}
+
+function renderLectures(chapter) {
+  const lecture = lectures[chapter.id];
+  if (!lecture) return '<section class="panel"><h1>영상 강의</h1><p>현재 이 장의 영상이 없습니다.</p></section>';
+  const selection = [7, 8, 5, 6, 9, 10].filter(id => lectures[id]).map(id => {
+    const item = chapters.find(candidate => candidate.id === id);
+    return `<a class="lecture-link" href="#lectures/${id}" ${id === chapter.id ? 'aria-current="page"' : ""}>
+      ${chapterBadge(id)}<span><strong>${safe(item.title)}</strong><small>${durationLabel(lectures[id].duration)}</small></span>${id === chapter.id ? '<span aria-hidden="true">▸</span>' : ""}</a>`;
+  }).join("");
+  const chaptersList = lecture.segments.map(segment =>
+    `<li><button type="button" data-video-time="${segment.time}"><span>${durationLabel(segment.time)}</span>${safe(segment.title)}</button></li>`
+  ).join("");
+  return `<section class="page-intro lecture-intro"><h1>${chapter.id}장 영상 강의</h1><p>${safe(lecture.subtitle)}</p></section>
+    <div class="lecture-layout">
+      <div>
+        <section class="video-panel" aria-label="${safe(lecture.title)} 동영상">
+          <video id="lecture-video" controls playsinline preload="metadata" poster="${safe(lecture.poster)}" aria-label="${safe(lecture.title)}">
+            <source src="${safe(lecture.video)}" type="video/mp4">
+            <track default kind="captions" srclang="ko" label="한국어" src="${safe(lecture.captions)}">
+            <a href="${safe(lecture.video)}">영상 파일 열기</a>
+          </video>
+          <div class="video-bar"><span>${durationLabel(lecture.duration)} · 한국어 음성 및 자막</span>
+            <label>재생 속도 <select data-video-rate><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></label>
+          </div>
+        </section>
+        <section class="panel lecture-timeline"><h2>영상 목차</h2><ol>${chaptersList}</ol>
+          <div class="actions"><a class="button primary" href="${chapterUrl(chapter.id, "learn", lecture.lesson)}">영상에서 본 개념 정리</a>
+            <a class="button quiet" href="${chapterUrl(chapter.id, "practice")}">이 장 문제 풀기</a></div></section>
+      </div>
+      <aside class="panel lecture-list"><h2>장별 영상</h2><div>${selection}</div></aside>
+    </div>`;
+}
+
 function renderChapter(chapter, tab, selected) {
   const { learned, answered } = progressSummary(chapter);
+  const videoLink = lectures[chapter.id] ? `<div class="actions"><a class="button primary" href="#lectures/${chapter.id}"><span aria-hidden="true">▸</span> 영상 강의 먼저 보기 · ${durationLabel(lectures[chapter.id].duration)}</a></div>` : "";
   const intro = `<section class="page-intro chapter-intro">${chapterBadge(chapter.id)}
     <h1>${chapter.id}장 ${safe(chapter.title)}</h1><p>${safe(chapter.intro)}</p>
     <p class="source-note">개념 ${learned}/${chapter.lessons.length} · 풀이 ${answered}/${chapter.questions.length}</p>
-    <progress value="${learned}" max="${chapter.lessons.length}" aria-label="이 장의 개념 학습 진도"></progress>
+    <progress value="${learned}" max="${chapter.lessons.length}" aria-label="이 장의 개념 학습 진도"></progress>${videoLink}
   </section><nav class="tabbar" aria-label="이 장의 학습 메뉴">
     <a href="${chapterUrl(chapter.id)}" ${tab === "learn" ? 'aria-current="page"' : ""}>핵심 개념</a>
     <a href="${chapterUrl(chapter.id, "practice")}" ${tab === "practice" ? 'aria-current="page"' : ""}>유형별 문제</a>
@@ -308,6 +346,10 @@ function render({ preserveScroll = false } = {}) {
     main.innerHTML = renderChapter(chapter, tab, selected);
     active = chapter.id;
     label = chapter.id + "장 " + chapter.title;
+  } else if (name === "lectures") {
+    main.innerHTML = renderLectures(chapter ?? chapters.find(item => item.id === 7));
+    active = "lectures/7";
+    label = "영상 강의";
   } else if (name === "mock") {
     main.innerHTML = renderMock();
     label = "기말 모의고사";
@@ -381,6 +423,9 @@ main.addEventListener("click", event => {
   } else if (button.hasAttribute("data-next")) {
     moveQuestion();
     render();
+  } else if (button.dataset.videoTime !== undefined) {
+    const video = main.querySelector("#lecture-video");
+    video.currentTime = Number(button.dataset.videoTime);
   }
 });
 
@@ -404,6 +449,10 @@ main.addEventListener("submit", event => {
 
 main.addEventListener("change", event => {
   const checkbox = event.target;
+  if (checkbox.hasAttribute("data-video-rate")) {
+    main.querySelector("#lecture-video").playbackRate = Number(checkbox.value);
+    return;
+  }
   const id = checkbox.dataset.criteria;
   if (!id || !session?.answers[id]) return;
   const result = session.answers[id];
