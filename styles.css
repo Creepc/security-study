@@ -51,6 +51,8 @@ main { width: min(1270px, 100%); margin: 0 auto; padding: clamp(20px, 3.15vw, 44
 .button.primary:hover { background: #085661; }
 .button.quiet { background: #fff; border-color: #d2deeb; color: #253b53; }
 .button.quiet:hover { background: #eff6fb; border-color: #b6c9dc; }
+.button.priority-button { background: #fdf0d3; border-color: #dfb976; color: #633a10; }
+.button.priority-button:hover { background: #fae2b4; border-color: #bf8b42; }
 .button.light { background: #aef2e6; color: #0b3541; }
 .button.light:hover { background: #c8fbef; }
 .button.ghost { border-color: #5a718e; color: #f0f8ff; background: #182f4b; }
@@ -118,6 +120,14 @@ progress::-moz-progress-bar { background: #16818a; }
 .chapter-intro { border-top: 4px solid #24818b; }
 .practice-intro { border-top: 4px solid #24818b; }
 .practice-intro h1 span { color: var(--accent); white-space: nowrap; font-size: .78em; }
+.priority-intro { border-top: 4px solid #cf9c4f; }
+.priority-intro h1 span { color: #855720; white-space: nowrap; font-size: .78em; }
+.priority-list { list-style: none; display: grid; gap: 5px; padding: 0; margin: 11px 0 0; }
+.priority-list a { display: block; min-height: 44px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; }
+.priority-list a:hover { background: #fffbf3; border-color: #d6b17a; }
+.priority-list strong, .priority-list small { display: block; }
+.priority-list strong { font-size: .92rem; line-height: 1.45; }
+.priority-list small { margin-top: 4px; color: var(--muted); font-size: .8rem; }
 .practice-intro .practice-formats { margin-top: 12px; }
 .practice-formats .type-label { padding: 4px 9px; }
 .practice-card:hover { transform: none; border-color: var(--line); }
@@ -137,6 +147,7 @@ progress::-moz-progress-bar { background: #16818a; }
 .lesson-title { font-weight: 800; letter-spacing: -.025em; }
 .lesson-meta { color: var(--muted); font-size: .78rem; margin-left: auto; }
 .priority, .type-label { display: inline-flex; align-items: center; min-height: 23px; padding: 1px 7px; border-radius: 5px; font-size: .73rem; font-weight: 780; white-space: nowrap; }
+.question-priority { gap: 4px; background: #fdf0d3; color: #734819; }
 .core { background: #dff4ed; color: #155e48; }
 .study { background: #e6effa; color: #224f83; }
 .later { background: #eef0f3; color: #505c6d; }

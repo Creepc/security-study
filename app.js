@@ -13,6 +13,10 @@ const chapterColors = {
 const bank = chapters.flatMap(chapter => chapter.questions.map((question, index) => ({
   ...question, chapter, id: chapter.id + "-" + index
 })));
+const priorityClues = window.STUDY_PRIORITY ?? { reasons: {}, questions: [] };
+const priorityById = new Map(priorityClues.questions.map(([id, ...reasons], rank) => [id, { rank, reasons }]));
+const priorityQuestions = bank.filter(question => priorityById.has(question.id))
+  .sort((a, b) => priorityById.get(a.id).rank - priorityById.get(b.id).rank);
 const nav = document.querySelector("#navigation");
 const main = document.querySelector("#main");
 const storageKey = "security-study-progress-v1";
@@ -54,6 +58,14 @@ function quizUrl(chapter, type = "all", lesson = "all", batch) {
   return "#quiz/" + chapter + "/" + type + "/" + lesson + (batch ? "/" + batch : "");
 }
 
+function priorityBadge(question) {
+  return priorityById.has(question.id) ? '<span class="priority question-priority"><span aria-hidden="true">★</span> 최우선</span>' : "";
+}
+
+function priorityReason(question) {
+  return (priorityById.get(question.id)?.reasons ?? []).map(code => priorityClues.reasons[code]).filter(Boolean).join(" · ");
+}
+
 function chapterBadge(id) {
   const [tint, ink] = chapterColors[id];
   return `<span class="chapter-num" style="--num-tint:${tint};--num-ink:${ink}">${String(id).padStart(2, "0")}</span>`;
@@ -69,7 +81,7 @@ function updateReviewCount() {
 
 function renderNavigation(active) {
   const links = [
-    ["home", "⌂", "학습 홈"], ["lectures/7", "▸", "영상 강의"], ["practice", "✓", "문제은행"],
+    ["home", "⌂", "학습 홈"], ["lectures/7", "▸", "영상 강의"], ["priority", "★", "최우선 문제"], ["practice", "✓", "문제은행"],
     ["mock", "▤", "기말 모의고사"], ["review", "↻", "오답 노트"]
   ];
   const primary = links.map(([key, icon, label]) => `<a class="nav-link" href="#${key}" ${active === key ? 'aria-current="page"' : ""}><span class="nav-icon" aria-hidden="true">${icon}</span>${label}</a>`).join("");
@@ -101,7 +113,7 @@ function renderHome() {
       <div class="hero-copy"><div class="hero-kicker">5~10장 기말고사 범위</div>
       <h1>컴퓨터보안 기말고사</h1>
       <p class="hero-description">짧은 영상으로 원리를 이해하고, 기출 유형에 맞춰 계산하고 설명해 보세요.</p>
-      <div class="actions"><a class="button light" href="#lectures/7"><span aria-hidden="true">▸</span> 영상 강의 먼저 보기</a><a class="button ghost" href="#practice">문제은행 ${bank.length}문제</a></div></div>${icon}
+      <div class="actions"><a class="button light" href="#lectures/7"><span aria-hidden="true">▸</span> 영상 강의 먼저 보기</a><a class="button ghost" href="#priority">최우선 문제 ${priorityQuestions.length}개</a></div></div>${icon}
     </section>
     <div class="dashboard-lower">
       <section class="section"><div class="section-head"><div><h2>장별 학습</h2><p class="muted">핵심 개념 · 도식 · 유형별 문제</p></div></div><div class="chapter-grid">${cards}</div></section>
@@ -195,13 +207,17 @@ function renderChapter(chapter, tab, selected) {
   </nav>`;
   if (tab === "review") return intro + renderReview(chapter.id);
   if (tab === "practice") {
+    const importantCount = priorityQuestions.filter(question => question.chapter.id === chapter.id).length;
+    const importantLink = importantCount
+      ? `<a class="button priority-button" href="${quizUrl("priority", "all", chapter.id)}"><span aria-hidden="true">★</span> 최우선 ${importantCount}문제</a>`
+      : "";
     const formats = Object.entries(questionTypes).map(([type, name]) => {
       const count = chapter.questions.filter(question => question.type === type).length;
       return `<div><a class="button quiet" href="${quizUrl(chapter.id, type)}">${name} ${count}문제</a></div>`;
     }).join("");
     return intro + `<section class="panel"><h2>${chapter.id}장 문제 풀이</h2>
       <p>10문제 연습은 유형을 섞고, 각 유형에서 아직 풀지 않은 문제부터 고릅니다.</p>
-      <div class="actions small-panel"><a class="button primary" href="${quizUrl(chapter.id, "all", "all", "round")}">10문제 연습 시작</a><a class="button quiet" href="${quizUrl(chapter.id)}">전체 ${chapter.questions.length}문제</a></div>
+      <div class="actions small-panel">${importantLink}<a class="button primary" href="${quizUrl(chapter.id, "all", "all", "round")}">10문제 연습 시작</a><a class="button quiet" href="${quizUrl(chapter.id)}">전체 ${chapter.questions.length}문제</a></div>
       <h3 class="practice-type-heading">유형별로 풀기</h3><div class="actions">${formats}</div></section>`;
   }
   const filters = [["all", "전체"], ...Object.entries(priorities)]
@@ -218,9 +234,10 @@ function renderChapter(chapter, tab, selected) {
 function renderPractice() {
   const cards = chapters.map(chapter => {
     const { answered } = progressSummary(chapter);
+    const important = priorityQuestions.filter(question => question.chapter.id === chapter.id).length;
     return `<article class="chapter-card practice-card">
       <div class="card-top">${chapterBadge(chapter.id)}<h3>${safe(chapter.title)}</h3></div>
-      <p>${chapter.questions.length}문제 · 아직 안 푼 문제 ${chapter.questions.length - answered}개</p>
+      <p>${chapter.questions.length}문제${important ? " · 최우선 " + important + "개" : ""} · 미풀이 ${chapter.questions.length - answered}개</p>
       <div class="actions">
         <a class="button primary" href="${quizUrl(chapter.id, "all", "all", "round")}" aria-label="${chapter.id}장 10문제 연습">10문제 연습</a>
         <a class="button quiet" href="${chapterUrl(chapter.id, "practice")}" aria-label="${chapter.id}장 전체 및 유형별 문제">전체·유형별</a>
@@ -233,8 +250,36 @@ function renderPractice() {
   return `<section class="page-intro practice-intro"><h1>문제은행 <span>${bank.length}문제</span></h1>
       <p>10문제씩 풀고 바로 해설을 읽어 보세요. 다시 시작하면 유형별로 아직 안 푼 문제를 먼저 고릅니다.</p>
       <div class="actions practice-formats">${formats}</div>
-      <div class="actions"><a class="button primary" href="${quizUrl("mixed", "all", "all", "round")}">전 범위 10문제 연습</a><a class="button quiet" href="#mock">12문제 모의고사</a></div>
+      <div class="actions"><a class="button priority-button" href="#priority"><span aria-hidden="true">★</span> 최우선 문제 ${priorityQuestions.length}개</a><a class="button primary" href="${quizUrl("mixed", "all", "all", "round")}">전 범위 10문제 연습</a><a class="button quiet" href="#mock">12문제 모의고사</a></div>
     </section><div class="section-head"><h2>장별로 연습</h2></div><div class="chapter-grid">${cards}</div>`;
+}
+
+function renderPriority() {
+  const remaining = priorityQuestions.filter(question => !progress.attempts[question.id]).length;
+  const groups = chapters.map(chapter => {
+    const picked = priorityQuestions.filter(question => question.chapter.id === chapter.id);
+    if (!picked.length) return "";
+    const left = picked.filter(question => !progress.attempts[question.id]).length;
+    const entries = picked.map(question => {
+      const attempted = progress.attempts[question.id];
+      const status = !attempted ? "" : attempted.correct ? " · 맞힘" : " · 다시 풀기";
+      return `<li><a href="${quizUrl("priority", "all", question.id)}">
+        <strong>${safe(question.prompt)}</strong>
+        <small>${questionTypes[question.type]} · ${safe(priorityReason(question))}${status}</small>
+      </a></li>`;
+    }).join("");
+    return `<details class="lesson priority-group" ${chapter.id === 7 ? "open" : ""}>
+      <summary><span class="lesson-title">${chapter.id}장 ${safe(chapter.title)}</span><span class="lesson-meta">${picked.length}문제 · 미풀이 ${left}개</span></summary>
+      <div class="lesson-content"><a class="button priority-button" href="${quizUrl("priority", "all", chapter.id)}">${chapter.id}장 최우선 문제만 풀기</a><ul class="priority-list">${entries}</ul></div>
+    </details>`;
+  }).join("");
+  return `<section class="page-intro priority-intro"><h1>최우선 문제 <span>${priorityQuestions.length}개</span></h1>
+      <p>교재 311–312쪽 플레이페어, 전자상거래 출제 단서, 2021년 중간·기말 기출에 맞춰 골랐습니다.</p>
+      <p class="source-note">아직 안 푼 문제 ${remaining}개 · 10문제 풀기는 미풀이 문항을 먼저 보여줍니다.</p>
+      <div class="actions"><a class="button priority-button" href="${quizUrl("priority", "all", "all", "round")}">최우선 10문제 풀기</a>
+        <a class="button quiet" href="${quizUrl("priority")}">최우선 전체 ${priorityQuestions.length}문제</a>
+        <a class="button quiet" href="#practice">전체 문제은행</a></div>
+    </section><div class="section-head"><h2>장별 선별 문제와 근거</h2></div><div class="lesson-list">${groups}</div>`;
 }
 
 function renderMock() {
@@ -252,7 +297,7 @@ function renderReview(chapterId) {
   if (!wrong.length) {
     return `<section class="panel empty">${heading}<p class="muted">저장된 오답이 없습니다. 다시 풀어 맞히면 이 목록에서 사라집니다.</p><a class="button primary" href="${restart}">학습 화면</a></section>`;
   }
-  const items = wrong.map(question => `<details><summary><span class="type-label">${question.chapter.id}장 · ${questionTypes[question.type]}</span> ${safe(question.prompt)}</summary>
+  const items = wrong.map(question => `<details><summary><span class="type-label">${question.chapter.id}장 · ${questionTypes[question.type]}</span> ${priorityBadge(question)} ${safe(question.prompt)}</summary>
     ${renderFeedback(question, progress.attempts[question.id], false)}
     <a class="button quiet" href="${chapterUrl(question.chapter.id, "learn", question.lesson)}">관련 개념 보기</a></details>`).join("");
   return `<section class="page-intro">${heading}<p>다시 풀 문제 ${wrong.length}개</p><div class="actions"><a class="button primary" href="#quiz/review/all/${chapterId || "all"}">오답 다시 풀기</a></div></section><div class="results-list">${items}</div>`;
@@ -282,6 +327,14 @@ function practiceRound(pool, size) {
 }
 
 function questionSet(scope, type, lesson, batch) {
+  const size = Object.hasOwn(practiceSizes, batch) ? practiceSizes[batch] : 0;
+  if (scope === "priority") {
+    const pool = priorityQuestions.filter(question => lesson === "all" ||
+      lesson === String(question.chapter.id) || lesson === question.id);
+    if (!size) return pool;
+    return pool.sort((a, b) => (progress.attempts[a.id]?.date ?? -1) - (progress.attempts[b.id]?.date ?? -1))
+      .slice(0, size);
+  }
   if (scope === "mock") {
     const formats = shuffle(Object.keys(questionTypes));
     return shuffle(shuffle(chapters).flatMap((chapter, index) => [index % 3, (index + 1) % 3].map(format =>
@@ -293,7 +346,6 @@ function questionSet(scope, type, lesson, batch) {
   }
   const pool = bank.filter(question => (scope === "mixed" || question.chapter.id === Number(scope)) &&
     (type === "all" || question.type === type) && (lesson === "all" || question.lesson === Number(lesson)));
-  const size = Object.hasOwn(practiceSizes, batch) ? practiceSizes[batch] : 0;
   return size ? practiceRound(pool, size) : pool;
 }
 
@@ -346,11 +398,12 @@ function renderFeedback(question, result, editable, order) {
         ${picked ? '<span class="option-status">내 선택</span>' : ""}</div>
         <p>${safe(question.optionNotes[index])}</p></li>`;
     }).join("")}</ul></div>` : "";
+  const reason = priorityReason(question);
   return `<div class="feedback ${result.correct ? "" : "is-wrong"}" aria-live="polite" tabindex="-1"><h3>${label}</h3>
     <p><strong>내 답</strong> · ${safe(response)}</p>
     <p><strong>${question.type === "written" ? "예시 답안" : "정답"}</strong> · ${safe(model)}</p>
     ${checklist}<div class="answer-explanation"><h4>왜 이 답인가</h4><p>${safe(question.explanation)}</p>${steps}</div>
-    ${why}<p class="source-note">${safe(question.source)}</p></div>`;
+    ${why}<p class="source-note">${safe(question.source)}${reason ? ` · 최우선 근거 ${safe(reason)}` : ""}</p></div>`;
 }
 
 function renderQuestionFigure(question) {
@@ -371,14 +424,16 @@ function renderQuiz(scope, type, lesson, batch, route) {
   }
   const { items, index, finished, answers, choiceOrders } = session;
   const mock = scope === "mock";
-  const returnTo = mock ? "#mock" : scope === "review" ? "#review" : scope === "mixed" ? "#practice" : chapterUrl(Number(scope), "practice");
-  const pageTitle = mock ? "기말 모의고사" : scope === "review" ? "오답 다시 풀기" :
-    scope === "mixed" ? "전 범위 문제 연습" : Number(scope) + "장 문제 풀이";
+  const special = {
+    mock: ["기말 모의고사", "#mock"], review: ["오답 다시 풀기", "#review"],
+    mixed: ["전 범위 문제 연습", "#practice"], priority: ["최우선 문제 풀이", "#priority"]
+  };
+  const [pageTitle, returnTo] = special[scope] ?? [Number(scope) + "장 문제 풀이", chapterUrl(Number(scope), "practice")];
   const batchSize = Object.hasOwn(practiceSizes, batch) ? practiceSizes[batch] : 0;
   if (!items.length) return `<section class="panel empty"><h1>${pageTitle}</h1><p class="muted">현재 풀 문제가 없습니다.</p><a class="button primary" href="${returnTo}">이전 화면</a></section>`;
   if (finished) {
     const score = items.filter(question => answers[question.id].correct).length;
-    const results = items.map(question => `<details><summary><span class="type-label">${question.chapter.id}장 · ${questionTypes[question.type]}</span> ${safe(question.prompt)}</summary>
+    const results = items.map(question => `<details><summary><span class="type-label">${question.chapter.id}장 · ${questionTypes[question.type]}</span> ${priorityBadge(question)} ${safe(question.prompt)}</summary>
       ${renderFeedback(question, answers[question.id], true, choiceOrders[question.id])}<a class="button quiet" href="${chapterUrl(question.chapter.id, "learn", question.lesson)}">관련 개념 보기</a></details>`).join("");
     const restart = mock || batchSize ? `<button class="button primary" type="button" data-restart>${mock ? "새 모의고사 풀기" : "다른 " + batchSize + "문제 풀기"}</button>` : "";
     return `<div class="quiz-layout"><section class="page-intro"><h1>풀이 결과</h1><p>정답 <strong id="session-score">${score} / ${items.length}</strong></p>
@@ -400,7 +455,7 @@ function renderQuiz(scope, type, lesson, batch, route) {
         ${mock ? "" : '<button class="button quiet" type="button" data-show-explanation>모르겠어요 · 해설 보기</button>'}</div></form>`;
   return `<div class="quiz-layout"><section class="page-intro"><h1>${pageTitle}</h1><p>${mock ? "마지막 문항 제출 후 채점합니다." : "문제를 풀고 해설에서 놓친 부분을 확인하세요."}</p></section>
     <progress value="${index + (result ? 1 : 0)}" max="${items.length}" aria-label="문제 풀이 진도"></progress>
-    <section class="question-card"><div class="quiz-meta"><span>${index + 1} / ${items.length}</span><span class="type-label">${questionTypes[question.type]}</span><span>${question.chapter.id}장 ${safe(question.chapter.title)}</span></div>
+    <section class="question-card"><div class="quiz-meta"><span>${index + 1} / ${items.length}</span><span class="type-label">${questionTypes[question.type]}</span><span>${question.chapter.id}장 ${safe(question.chapter.title)}</span>${priorityBadge(question)}</div>
       <h2>${safe(question.prompt)}</h2>${referenceFigure}${questionPanel}</section></div>`;
 }
 
@@ -440,13 +495,17 @@ function render({ preserveScroll = false } = {}) {
   } else if (name === "practice") {
     main.innerHTML = renderPractice();
     label = "문제은행";
+  } else if (name === "priority") {
+    main.innerHTML = renderPriority();
+    label = "최우선 문제";
   } else if (name === "review") {
     main.innerHTML = renderReview();
     label = "오답 노트";
-  } else if (name === "quiz" && (chapter || ["review", "mock", "mixed"].includes(value))) {
+  } else if (name === "quiz" && (chapter || ["review", "mock", "mixed", "priority"].includes(value))) {
     main.innerHTML = renderQuiz(value, param || "all", detail || "all", batch, route);
     active = chapter?.id ?? (value === "mixed" ? "practice" : value);
-    label = value === "mock" ? "기말 모의고사" : value === "review" ? "오답 다시 풀기" : "문제 풀이";
+    label = value === "mock" ? "기말 모의고사" : value === "review" ? "오답 다시 풀기" :
+      value === "priority" ? "최우선 문제" : "문제 풀이";
   } else {
     main.innerHTML = renderHome();
     active = "home";
