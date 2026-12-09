@@ -116,6 +116,13 @@ progress::-moz-progress-bar { background: #16818a; }
 .page-intro p { margin-top: 8px; color: var(--muted); max-width: 64ch; }
 .page-intro .actions { margin-top: 16px; }
 .chapter-intro { border-top: 4px solid #24818b; }
+.practice-intro { border-top: 4px solid #24818b; }
+.practice-intro h1 span { color: var(--accent); white-space: nowrap; font-size: .78em; }
+.practice-intro .practice-formats { margin-top: 12px; }
+.practice-formats .type-label { padding: 4px 9px; }
+.practice-card:hover { transform: none; border-color: var(--line); }
+.practice-card p { min-height: 0; margin-bottom: 12px; }
+.practice-type-heading { margin: 18px 0 9px; font-size: .95rem; }
 .chapter-intro .chapter-num { margin-bottom: 10px; }
 .tabbar, .filterbar { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 15px; }
 .tabbar a, .filterbar button { padding: 7px 12px; min-height: 40px; border: 1px solid #cfdeeb; background: white; border-radius: 8px; font-size: .86rem; font-weight: 700; }
@@ -172,6 +179,18 @@ textarea { resize: vertical; }
 .feedback.is-wrong { border-left-color: #a55d18; background: #fff7ec; }
 .feedback h3 { font-size: 1rem; margin-bottom: 4px; }
 .feedback p + p { margin-top: 7px; }
+.feedback h4 { margin: 0 0 4px; line-height: 1.4; font-size: .92rem; color: #294b65; }
+.answer-explanation, .choice-explanations { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.solution-steps { margin: 7px 0 0; padding-left: 1.45em; }
+.solution-steps li + li { margin-top: 4px; }
+.choice-explanations ul { list-style: none; display: grid; gap: 6px; margin: 8px 0 0; padding: 0; }
+.choice-explanations li { background: #fff; border: 1px solid #d7e4ee; border-radius: 7px; padding: 8px 10px; }
+.choice-explanations li.answer-option { border-color: #a1cfc7; background: #f0faf8; }
+.choice-explanations li div strong { font-size: .89rem; }
+.choice-explanations li p { color: var(--muted); margin-top: 3px; font-size: .87rem; }
+.option-status { padding: 1px 5px; margin-left: 5px; border-radius: 4px; background: #e6edf5; color: #344e66; font-weight: 700; font-size: .73rem; white-space: nowrap; }
+.correct-status { background: #d9eee6; color: #155e48; }
+.question-card .feedback { scroll-margin-top: 118px; }
 .rubric { display: grid; gap: 5px; padding: 0; margin: 8px 0; list-style: none; }
 .rubric input { margin-right: 5px; accent-color: #0b6873; }
 .results-list { display: grid; gap: 9px; margin-top: 13px; }

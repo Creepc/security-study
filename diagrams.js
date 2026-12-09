@@ -45,15 +45,18 @@ const flows = {
 
 const playfairLetters = "ASINTORBCDEFGHJKLM PQUVWXY".replaceAll(" ", "");
 
+function renderConfusionTable(values) {
+  const [tp, fn, fp, tn] = values ?? ["TP", "FN", "FP", "TN"];
+  const caption = values ? "탐지 결과 · 건수" : "정밀도는 탐지한 것 중 실제 공격, 재현율은 실제 공격 중 탐지한 비율입니다.";
+  return `<figure class="study-figure"><table class="diagram-table">
+    <thead><tr><th scope="col">분류 기준</th><th scope="col">탐지</th><th scope="col">미탐지</th></tr></thead>
+    <tbody><tr><th scope="row">실제 공격</th><td>${tp}</td><td>${fn}</td></tr><tr><th scope="row">실제 정상</th><td>${fp}</td><td>${tn}</td></tr></tbody>
+  </table><figcaption>${caption}</figcaption></figure>`;
+}
+
 function renderDiagram(key, referenceOnly = false) {
   if (key === "matrix") {
-    return `<figure class="study-figure">
-      <table class="diagram-table">
-        <thead><tr><th scope="col">분류 기준</th><th scope="col">탐지</th><th scope="col">미탐지</th></tr></thead>
-        <tbody><tr><th scope="row">실제 공격</th><td>TP</td><td>FN</td></tr><tr><th scope="row">실제 정상</th><td>FP</td><td>TN</td></tr></tbody>
-      </table>
-      <figcaption>정밀도는 탐지한 것 중 실제 공격, 재현율은 실제 공격 중 탐지한 비율입니다.</figcaption>
-    </figure>`;
+    return renderConfusionTable();
   }
   if (key === "playfair") {
     if (referenceOnly) {

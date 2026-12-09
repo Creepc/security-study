@@ -3,6 +3,7 @@
 const chapters = window.STUDY_DATA.sort((a, b) => a.id - b.id);
 const priorities = { core: "최우선", study: "공부 필요", later: "시간 남으면" };
 const questionTypes = { choice: "객관식", short: "단답형", written: "서술형" };
+const practiceSizes = { quick: 5, round: 10 };
 const lectures = window.LECTURES ?? {};
 const chapterColors = {
   5: ["#e8edf9", "#405887"], 6: ["#f6ebe4", "#75472d"],
@@ -49,8 +50,8 @@ function chapterUrl(id, tab = "learn", lesson) {
   return "#chapter/" + id + "/" + tab + (lesson === undefined ? "" : "/" + lesson);
 }
 
-function quizUrl(chapter, type = "all", lesson = "all") {
-  return "#quiz/" + chapter + "/" + type + "/" + lesson;
+function quizUrl(chapter, type = "all", lesson = "all", batch) {
+  return "#quiz/" + chapter + "/" + type + "/" + lesson + (batch ? "/" + batch : "");
 }
 
 function chapterBadge(id) {
@@ -68,7 +69,8 @@ function updateReviewCount() {
 
 function renderNavigation(active) {
   const links = [
-    ["home", "⌂", "학습 홈"], ["lectures/7", "▸", "영상 강의"], ["mock", "▤", "기말 모의고사"], ["review", "↻", "오답 노트"]
+    ["home", "⌂", "학습 홈"], ["lectures/7", "▸", "영상 강의"], ["practice", "✓", "문제은행"],
+    ["mock", "▤", "기말 모의고사"], ["review", "↻", "오답 노트"]
   ];
   const primary = links.map(([key, icon, label]) => `<a class="nav-link" href="#${key}" ${active === key ? 'aria-current="page"' : ""}><span class="nav-icon" aria-hidden="true">${icon}</span>${label}</a>`).join("");
   const lessons = chapters.map(chapter => `<a class="nav-link" href="${chapterUrl(chapter.id)}" ${active === chapter.id ? 'aria-current="page"' : ""}><span class="nav-number">${String(chapter.id).padStart(2, "0")}</span>${safe(chapter.title)}</a>`).join("");
@@ -99,7 +101,7 @@ function renderHome() {
       <div class="hero-copy"><div class="hero-kicker">5~10장 기말고사 범위</div>
       <h1>컴퓨터보안 기말고사</h1>
       <p class="hero-description">짧은 영상으로 원리를 이해하고, 기출 유형에 맞춰 계산하고 설명해 보세요.</p>
-      <div class="actions"><a class="button light" href="#lectures/7"><span aria-hidden="true">▸</span> 영상 강의 먼저 보기</a><a class="button ghost" href="#mock">기말 모의고사</a></div></div>${icon}
+      <div class="actions"><a class="button light" href="#lectures/7"><span aria-hidden="true">▸</span> 영상 강의 먼저 보기</a><a class="button ghost" href="#practice">문제은행 ${bank.length}문제</a></div></div>${icon}
     </section>
     <div class="dashboard-lower">
       <section class="section"><div class="section-head"><div><h2>장별 학습</h2><p class="muted">핵심 개념 · 도식 · 유형별 문제</p></div></div><div class="chapter-grid">${cards}</div></section>
@@ -116,9 +118,9 @@ function renderHome() {
 function renderPlan() {
   const coreLesson = (chapter, diagram) => chapterUrl(chapter, "learn", chapters.find(item => item.id === chapter).lessons.findIndex(item => item.diagram === diagram));
   const plans = {
-    20: [[7, "플레이페어 계산", 7, coreLesson(7, "playfair")], [8, "인증서와 전자서명", 8, coreLesson(8, "pki")], [8, "전자상거래 문제", 5, quizUrl(8)]],
-    30: [[7, "플레이페어 계산", 10, coreLesson(7, "playfair")], [8, "전자봉투와 이중서명", 15, coreLesson(8, "envelope")], [8, "전자상거래 문제", 5, quizUrl(8)]],
-    50: [[7, "플레이페어 계산", 10, coreLesson(7, "playfair")], [8, "전자봉투와 이중서명", 15, coreLesson(8, "envelope")], [9, "방화벽과 IDS 비교", 15, chapterUrl(9, "learn", 0)], [8, "전자상거래 문제", 10, quizUrl(8)]]
+    20: [[7, "플레이페어 계산", 7, coreLesson(7, "playfair")], [8, "인증서와 전자서명", 8, coreLesson(8, "pki")], [8, "전자상거래 5문제", 5, quizUrl(8, "all", "all", "quick")]],
+    30: [[7, "플레이페어 계산", 10, coreLesson(7, "playfair")], [8, "전자봉투와 이중서명", 15, coreLesson(8, "envelope")], [8, "전자상거래 5문제", 5, quizUrl(8, "all", "all", "quick")]],
+    50: [[7, "플레이페어 계산", 10, coreLesson(7, "playfair")], [8, "전자봉투와 이중서명", 15, coreLesson(8, "envelope")], [9, "방화벽과 IDS 비교", 15, chapterUrl(9, "learn", 0)], [8, "전자상거래 10문제", 10, quizUrl(8, "all", "all", "round")]]
   };
   const plan = plans[studyMinutes].map(([chapter, title, minutes, href]) => `<li><a href="${href}"><span class="timeline-dot" aria-hidden="true">${chapter}</span><span><strong>${title}</strong><small>${chapter}장 · ${minutes}분</small></span></a></li>`).join("");
   const options = [20, 30, 50].map(minutes => `<button type="button" data-minutes="${minutes}" aria-pressed="${studyMinutes === minutes}">${minutes}분</button>`).join("");
@@ -197,7 +199,10 @@ function renderChapter(chapter, tab, selected) {
       const count = chapter.questions.filter(question => question.type === type).length;
       return `<div><a class="button quiet" href="${quizUrl(chapter.id, type)}">${name} ${count}문제</a></div>`;
     }).join("");
-    return intro + `<section class="panel"><h2>${chapter.id}장 문제 풀이</h2><p>한 문제씩 풀고 정답·해설을 바로 확인할 수 있습니다.</p><div class="actions small-panel"><a class="button primary" href="${quizUrl(chapter.id)}">전체 ${chapter.questions.length}문제</a>${formats}</div></section>`;
+    return intro + `<section class="panel"><h2>${chapter.id}장 문제 풀이</h2>
+      <p>10문제 연습은 유형을 섞고, 각 유형에서 아직 풀지 않은 문제부터 고릅니다.</p>
+      <div class="actions small-panel"><a class="button primary" href="${quizUrl(chapter.id, "all", "all", "round")}">10문제 연습 시작</a><a class="button quiet" href="${quizUrl(chapter.id)}">전체 ${chapter.questions.length}문제</a></div>
+      <h3 class="practice-type-heading">유형별로 풀기</h3><div class="actions">${formats}</div></section>`;
   }
   const filters = [["all", "전체"], ...Object.entries(priorities)]
     .map(([value, label]) => `<button type="button" data-filter="${value}" aria-pressed="${lessonFilter === value}">${label}</button>`).join("");
@@ -208,6 +213,28 @@ function renderChapter(chapter, tab, selected) {
   const content = ordered.map(({ lesson, index }) => renderLesson(chapter, lesson, index, index === first)).join("");
   return intro + `<div class="filterbar" role="group" aria-label="학습 우선순위">${filters}</div>
     <div class="lesson-list">${content || '<div class="panel">이 우선순위에 해당하는 항목이 없습니다.</div>'}</div>`;
+}
+
+function renderPractice() {
+  const cards = chapters.map(chapter => {
+    const { answered } = progressSummary(chapter);
+    return `<article class="chapter-card practice-card">
+      <div class="card-top">${chapterBadge(chapter.id)}<h3>${safe(chapter.title)}</h3></div>
+      <p>${chapter.questions.length}문제 · 아직 안 푼 문제 ${chapter.questions.length - answered}개</p>
+      <div class="actions">
+        <a class="button primary" href="${quizUrl(chapter.id, "all", "all", "round")}" aria-label="${chapter.id}장 10문제 연습">10문제 연습</a>
+        <a class="button quiet" href="${chapterUrl(chapter.id, "practice")}" aria-label="${chapter.id}장 전체 및 유형별 문제">전체·유형별</a>
+      </div></article>`;
+  }).join("");
+  const formats = Object.entries(questionTypes).map(([type, label]) => {
+    const count = bank.filter(question => question.type === type).length;
+    return `<span class="type-label">${label} ${count}문제</span>`;
+  }).join("");
+  return `<section class="page-intro practice-intro"><h1>문제은행 <span>${bank.length}문제</span></h1>
+      <p>10문제씩 풀고 바로 해설을 읽어 보세요. 다시 시작하면 유형별로 아직 안 푼 문제를 먼저 고릅니다.</p>
+      <div class="actions practice-formats">${formats}</div>
+      <div class="actions"><a class="button primary" href="${quizUrl("mixed", "all", "all", "round")}">전 범위 10문제 연습</a><a class="button quiet" href="#mock">12문제 모의고사</a></div>
+    </section><div class="section-head"><h2>장별로 연습</h2></div><div class="chapter-grid">${cards}</div>`;
 }
 
 function renderMock() {
@@ -240,29 +267,56 @@ function shuffle(items) {
   return result;
 }
 
-function questionSet(scope, type, lesson) {
+function practiceRound(pool, size) {
+  const ranked = shuffle(pool).sort((a, b) =>
+    (progress.attempts[a.id]?.date ?? -1) - (progress.attempts[b.id]?.date ?? -1)
+  );
+  const formats = shuffle(Object.keys(questionTypes));
+  const chosen = formats.flatMap((format, index) => {
+    const quota = Math.floor(size / formats.length) + (index < size % formats.length ? 1 : 0);
+    return ranked.filter(question => question.type === format).slice(0, quota);
+  });
+  const selected = new Set(chosen.map(question => question.id));
+  const remaining = ranked.filter(question => !selected.has(question.id)).slice(0, size - chosen.length);
+  return shuffle([...chosen, ...remaining]);
+}
+
+function questionSet(scope, type, lesson, batch) {
   if (scope === "mock") {
-    const formats = Object.keys(questionTypes);
-    return shuffle(chapters.flatMap((chapter, index) => [index % 3, (index + 1) % 3].map(format =>
+    const formats = shuffle(Object.keys(questionTypes));
+    return shuffle(shuffle(chapters).flatMap((chapter, index) => [index % 3, (index + 1) % 3].map(format =>
       shuffle(bank.filter(question => question.chapter.id === chapter.id && question.type === formats[format]))[0]
     ))).filter(Boolean);
   }
   if (scope === "review") {
     return bank.filter(question => progress.attempts[question.id]?.correct === false && (lesson === "all" || question.chapter.id === Number(lesson)));
   }
-  return bank.filter(question => question.chapter.id === Number(scope) && (type === "all" || question.type === type) && (lesson === "all" || question.lesson === Number(lesson)));
+  const pool = bank.filter(question => (scope === "mixed" || question.chapter.id === Number(scope)) &&
+    (type === "all" || question.type === type) && (lesson === "all" || question.lesson === Number(lesson)));
+  const size = Object.hasOwn(practiceSizes, batch) ? practiceSizes[batch] : 0;
+  return size ? practiceRound(pool, size) : pool;
 }
 
 function normalize(text) {
   return String(text ?? "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}.%]/gu, "");
 }
 
+function shortAnswer(text) {
+  const value = String(text ?? "").normalize("NFKC").trim().replace(/[.!?。！？]+$/u, "").replaceAll("−", "-");
+  const number = value.match(/^([+-]?\d*\.?\d+)\s*(%)?$/u);
+  return number ? String(Number(number[1])) + (number[2] ?? "") : normalize(value);
+}
+
 function grade(question, response) {
   const result = { response, date: Date.now(), correct: false };
+  if (response === null) {
+    if (question.type === "written") result.criteria = question.criteria.map(() => false);
+    return result;
+  }
   if (question.type === "choice") {
     result.correct = Number(response) === question.answer;
   } else if (question.type === "short") {
-    result.correct = [question.answer, ...(question.accept ?? [])].some(answer => normalize(answer) === normalize(response));
+    result.correct = [question.answer, ...(question.accept ?? [])].some(answer => shortAnswer(answer) === shortAnswer(response));
   } else {
     const text = normalize(response);
     result.criteria = question.criteria.map(item => item.keywords.some(keyword => text.includes(normalize(keyword))));
@@ -271,49 +325,79 @@ function grade(question, response) {
   return result;
 }
 
-function renderFeedback(question, result, editable) {
+function renderFeedback(question, result, editable, order) {
   const model = question.type === "choice" ? question.options[question.answer] : question.answer;
   const label = question.type === "written" ? "서술형 답안 확인" : result.correct ? "정답입니다" : "해설을 확인하세요";
-  const response = question.type === "choice" ? question.options[Number(result.response)] : result.response;
+  const response = result.response === null ? "해설부터 확인함" :
+    question.type === "choice" ? question.options[Number(result.response)] : result.response;
   const checklist = question.type === "written"
     ? `<p class="source-note">키워드로 먼저 표시했습니다. 뜻이 같은 표현은 항목을 직접 체크해 채점을 조정하세요.</p>
        <ul class="rubric">${question.criteria.map((item, index) => `<li>${editable
          ? `<label><input type="checkbox" data-criteria="${question.id}" data-criterion-index="${index}" ${result.criteria?.[index] ? "checked" : ""}>${safe(item.label)}</label>`
          : `<span>${result.criteria?.[index] ? "충족" : "복습"} · ${safe(item.label)}</span>`}</li>`).join("")}</ul>` : "";
-  return `<div class="feedback ${result.correct ? "" : "is-wrong"}" aria-live="polite"><h3>${label}</h3>
+  const steps = question.steps?.length
+    ? `<ol class="solution-steps">${question.steps.map(step => `<li>${safe(step)}</li>`).join("")}</ol>` : "";
+  const why = question.type === "choice" && question.optionNotes?.length === question.options.length
+    ? `<div class="choice-explanations"><h4>선택지별 해설</h4><ul>${(order ?? question.options.map((_, index) => index)).map(index => {
+      const isAnswer = index === question.answer;
+      const picked = result.response !== null && Number(result.response) === index;
+      return `<li class="${isAnswer ? "answer-option" : ""}"><div><strong>${safe(question.options[index])}</strong>
+        ${isAnswer ? '<span class="option-status correct-status">정답</span>' : ""}
+        ${picked ? '<span class="option-status">내 선택</span>' : ""}</div>
+        <p>${safe(question.optionNotes[index])}</p></li>`;
+    }).join("")}</ul></div>` : "";
+  return `<div class="feedback ${result.correct ? "" : "is-wrong"}" aria-live="polite" tabindex="-1"><h3>${label}</h3>
     <p><strong>내 답</strong> · ${safe(response)}</p>
     <p><strong>${question.type === "written" ? "예시 답안" : "정답"}</strong> · ${safe(model)}</p>
-    ${checklist}<p>${safe(question.explanation)}</p><p class="source-note">${safe(question.source)}</p></div>`;
+    ${checklist}<div class="answer-explanation"><h4>왜 이 답인가</h4><p>${safe(question.explanation)}</p>${steps}</div>
+    ${why}<p class="source-note">${safe(question.source)}</p></div>`;
 }
 
-function renderQuiz(scope, type, lesson, route) {
-  if (!session || session.route !== route) {
-    session = { route, scope, items: questionSet(scope, type, lesson), index: 0, answers: {}, finished: false };
+function renderQuestionFigure(question) {
+  if (question.chapter.lessons[question.lesson]?.diagram === "playfair") return renderDiagram("playfair", true);
+  if (Array.isArray(question.matrix) && question.matrix.length === 4 &&
+      question.matrix.every(value => Number.isInteger(value) && value >= 0)) {
+    return renderConfusionTable(question.matrix);
   }
-  const { items, index, finished, answers } = session;
+  return question.figure === "blocks" ? renderDiagram("blocks") : "";
+}
+
+function renderQuiz(scope, type, lesson, batch, route) {
+  if (!session || session.route !== route) {
+    const items = questionSet(scope, type, lesson, batch);
+    const choiceOrders = Object.fromEntries(items.filter(item => item.type === "choice")
+      .map(item => [item.id, shuffle(item.options.map((_, index) => index))]));
+    session = { route, scope, items, choiceOrders, index: 0, answers: {}, finished: false };
+  }
+  const { items, index, finished, answers, choiceOrders } = session;
   const mock = scope === "mock";
-  const returnTo = mock ? "#mock" : scope === "review" ? "#review" : chapterUrl(Number(scope), "practice");
-  const pageTitle = mock ? "기말 모의고사" : scope === "review" ? "오답 다시 풀기" : scope + "장 문제 풀이";
+  const returnTo = mock ? "#mock" : scope === "review" ? "#review" : scope === "mixed" ? "#practice" : chapterUrl(Number(scope), "practice");
+  const pageTitle = mock ? "기말 모의고사" : scope === "review" ? "오답 다시 풀기" :
+    scope === "mixed" ? "전 범위 문제 연습" : Number(scope) + "장 문제 풀이";
+  const batchSize = Object.hasOwn(practiceSizes, batch) ? practiceSizes[batch] : 0;
   if (!items.length) return `<section class="panel empty"><h1>${pageTitle}</h1><p class="muted">현재 풀 문제가 없습니다.</p><a class="button primary" href="${returnTo}">이전 화면</a></section>`;
   if (finished) {
     const score = items.filter(question => answers[question.id].correct).length;
     const results = items.map(question => `<details><summary><span class="type-label">${question.chapter.id}장 · ${questionTypes[question.type]}</span> ${safe(question.prompt)}</summary>
-      ${renderFeedback(question, answers[question.id], true)}<a class="button quiet" href="${chapterUrl(question.chapter.id, "learn", question.lesson)}">관련 개념 보기</a></details>`).join("");
+      ${renderFeedback(question, answers[question.id], true, choiceOrders[question.id])}<a class="button quiet" href="${chapterUrl(question.chapter.id, "learn", question.lesson)}">관련 개념 보기</a></details>`).join("");
+    const restart = mock || batchSize ? `<button class="button primary" type="button" data-restart>${mock ? "새 모의고사 풀기" : "다른 " + batchSize + "문제 풀기"}</button>` : "";
     return `<div class="quiz-layout"><section class="page-intro"><h1>풀이 결과</h1><p>정답 <strong id="session-score">${score} / ${items.length}</strong></p>
-      <div class="actions"><a class="button primary" href="#review">오답 노트</a><a class="button quiet" href="${returnTo}">학습 화면</a></div></section><div class="results-list">${results}</div></div>`;
+      <div class="actions">${restart}<a class="button ${restart ? "quiet" : "primary"}" href="#review">오답 노트</a><a class="button quiet" href="${returnTo}">학습 화면</a></div></section><div class="results-list">${results}</div></div>`;
   }
   const question = items[index];
   const result = answers[question.id];
-  const diagram = question.chapter.lessons[question.lesson]?.diagram;
-  const referenceFigure = diagram === "playfair" ? renderDiagram(diagram, true) : "";
+  const referenceFigure = renderQuestionFigure(question);
+  const order = choiceOrders[question.id];
   const input = question.type === "choice"
-    ? question.options.map((option, choice) => `<label class="option"><input type="radio" name="response" value="${choice}" required>${safe(option)}</label>`).join("")
+    ? order.map(choice => `<label class="option"><input type="radio" name="response" value="${choice}" required>${safe(question.options[choice])}</label>`).join("")
     : question.type === "short"
       ? '<label for="response">답안</label><input id="response" name="response" type="text" placeholder="용어나 숫자를 입력하세요" maxlength="180" autocomplete="off" required>'
       : '<label for="response">답안</label><textarea id="response" name="response" rows="5" placeholder="문제에서 요구한 항목을 빠짐없이 설명하세요." maxlength="2000" required></textarea>';
   const questionPanel = result
-    ? `${renderFeedback(question, result, true)}<button class="button primary" type="button" data-next>${index + 1 === items.length ? "결과 보기" : "다음 문제"}</button>`
-    : `<form id="question-form">${input}<div class="actions"><button class="button primary" type="submit">${mock ? index + 1 === items.length ? "제출하고 채점" : "답안 저장 후 다음" : "정답 확인"}</button></div></form>`;
+    ? `${renderFeedback(question, result, true, order)}<div class="actions"><button class="button primary" type="button" data-next>${index + 1 === items.length ? "결과 보기" : "다음 문제"}</button>
+        <a class="button quiet" href="${chapterUrl(question.chapter.id, "learn", question.lesson)}" target="_blank" rel="noopener">관련 개념 새 탭에서 보기</a></div>`
+    : `<form id="question-form">${input}<div class="actions"><button class="button primary" type="submit">${mock ? index + 1 === items.length ? "제출하고 채점" : "답안 저장 후 다음" : "정답 확인"}</button>
+        ${mock ? "" : '<button class="button quiet" type="button" data-show-explanation>모르겠어요 · 해설 보기</button>'}</div></form>`;
   return `<div class="quiz-layout"><section class="page-intro"><h1>${pageTitle}</h1><p>${mock ? "마지막 문항 제출 후 채점합니다." : "문제를 풀고 해설에서 놓친 부분을 확인하세요."}</p></section>
     <progress value="${index + (result ? 1 : 0)}" max="${items.length}" aria-label="문제 풀이 진도"></progress>
     <section class="question-card"><div class="quiz-meta"><span>${index + 1} / ${items.length}</span><span class="type-label">${questionTypes[question.type]}</span><span>${question.chapter.id}장 ${safe(question.chapter.title)}</span></div>
@@ -332,7 +416,7 @@ function moveQuestion() {
 
 function render({ preserveScroll = false } = {}) {
   const route = location.hash.slice(1) || "home";
-  const [name, value, param, detail] = route.split("/");
+  const [name, value, param, detail, batch] = route.split("/");
   const changed = route !== lastRoute;
   if (changed) lessonFilter = "all";
   if (name !== "quiz") session = null;
@@ -353,12 +437,15 @@ function render({ preserveScroll = false } = {}) {
   } else if (name === "mock") {
     main.innerHTML = renderMock();
     label = "기말 모의고사";
+  } else if (name === "practice") {
+    main.innerHTML = renderPractice();
+    label = "문제은행";
   } else if (name === "review") {
     main.innerHTML = renderReview();
     label = "오답 노트";
-  } else if (name === "quiz" && (chapter || ["review", "mock"].includes(value))) {
-    main.innerHTML = renderQuiz(value, param || "all", detail || "all", route);
-    active = chapter?.id ?? value;
+  } else if (name === "quiz" && (chapter || ["review", "mock", "mixed"].includes(value))) {
+    main.innerHTML = renderQuiz(value, param || "all", detail || "all", batch, route);
+    active = chapter?.id ?? (value === "mixed" ? "practice" : value);
     label = value === "mock" ? "기말 모의고사" : value === "review" ? "오답 다시 풀기" : "문제 풀이";
   } else {
     main.innerHTML = renderHome();
@@ -423,6 +510,11 @@ main.addEventListener("click", event => {
   } else if (button.hasAttribute("data-next")) {
     moveQuestion();
     render();
+  } else if (button.hasAttribute("data-restart")) {
+    session = null;
+    render();
+  } else if (button.hasAttribute("data-show-explanation")) {
+    submitAnswer(null);
   } else if (button.dataset.videoTime !== undefined) {
     const video = main.querySelector("#lecture-video");
     video.currentTime = Number(button.dataset.videoTime);
@@ -433,7 +525,10 @@ main.addEventListener("submit", event => {
   if (event.target.id !== "question-form") return;
   event.preventDefault();
   const response = new FormData(event.target).get("response")?.toString().trim();
-  if (!response) return;
+  if (response) submitAnswer(response);
+});
+
+function submitAnswer(response) {
   const question = session.items[session.index];
   const answer = grade(question, response);
   session.answers[question.id] = answer;
@@ -444,8 +539,8 @@ main.addEventListener("submit", event => {
     saveProgress();
   }
   render({ preserveScroll: session.scope !== "mock" });
-  main.querySelector("[data-next]")?.focus({ preventScroll: true });
-});
+  main.querySelector(".question-card .feedback")?.focus();
+}
 
 main.addEventListener("change", event => {
   const checkbox = event.target;
