@@ -152,7 +152,16 @@ progress::-moz-progress-bar { background: #16818a; }
 .study { background: #e6effa; color: #224f83; }
 .later { background: #eef0f3; color: #505c6d; }
 .lesson-content { padding: 17px; }
-.lesson-content > p + p { margin-top: 9px; }
+.lesson-explanation > p + p { margin-top: 9px; }
+.memory-panel { margin-bottom: 15px; padding: 12px 13px; border: 1px solid #dfd4ee; border-radius: 11px; background: #f7f3fc; }
+.memory-header { display: flex; gap: 7px 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.memory-header h3 { color: #513972; font-size: .98rem; }
+.button.memory-button { background: #fff; border-color: #cfc0e3; color: #513972; min-height: 39px; padding: 6px 10px; font-size: .82rem; }
+.button.memory-button:hover { background: #eee6f8; border-color: #b29acb; }
+.memory-tip { margin-top: 6px; color: #31234b; font-weight: 750; }
+.memory-challenge { margin-top: 8px; }
+.memory-prompt { margin-bottom: 8px; font-weight: 700; }
+.memory-answer { margin-top: 9px; padding: 8px 10px; border-radius: 7px; background: #fff; }
 .takeaway { background: #edf7f6; border-left: 3px solid #259092; padding: 10px 13px; margin: 15px 0; border-radius: 0 8px 8px 0; font-size: .93rem; }
 .takeaway strong { color: #165b65; margin-right: 6px; }
 .study-figure { background: #f3f7fc; border: 1px solid #dbe7f2; border-radius: 12px; padding: 14px; margin: 15px 0; }

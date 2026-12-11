@@ -141,6 +141,22 @@ function renderPlan() {
     <a class="button primary full" href="${plans[studyMinutes][0][3]}">오늘 학습 시작</a>`;
 }
 
+function renderMemory(memory, id) {
+  if (!memory) return "";
+  return `<section class="memory-panel" aria-labelledby="memory-title-${id}">
+    <div class="memory-header">
+      <h3 id="memory-title-${id}">암기 팁</h3>
+      <button type="button" class="button memory-button" data-memory-recall aria-expanded="false" aria-controls="memory-recall-${id}">가리고 떠올리기</button>
+    </div>
+    <p class="memory-tip" data-memory-tip>${safe(memory.tip)}</p>
+    <div id="memory-recall-${id}" class="memory-challenge" data-memory-challenge hidden>
+      <p class="memory-prompt" tabindex="-1">${safe(memory.cue)}</p>
+      <button type="button" class="button memory-button" data-memory-answer aria-expanded="false" aria-controls="memory-answer-${id}">답 확인</button>
+      <p id="memory-answer-${id}" class="memory-answer" aria-live="polite" hidden>${safe(memory.answer)}</p>
+    </div>
+  </section>`;
+}
+
 function renderLesson(chapter, lesson, index, open) {
   const id = chapter.id + "-" + index;
   const learned = Boolean(progress.learned[id]);
@@ -149,8 +165,10 @@ function renderLesson(chapter, lesson, index, open) {
   const hasQuiz = chapter.questions.some(question => question.lesson === index);
   return `<details class="lesson" id="lesson-${index}" ${open ? "open" : ""}>
     <summary>${heading}<span class="lesson-meta">강의 PDF ${safe(lesson.pages)}쪽${learned ? " · 학습 완료" : ""}</span></summary>
-    <div class="lesson-content">${paragraphs}${renderDiagram(lesson.diagram)}
-      <p class="takeaway"><strong>기억할 점</strong>${safe(lesson.takeaway)}</p>
+    <div class="lesson-content">${renderMemory(lesson.memory, id)}
+      <div class="lesson-explanation">${paragraphs}${renderDiagram(lesson.diagram)}
+        <p class="takeaway"><strong>기억할 점</strong>${safe(lesson.takeaway)}</p>
+      </div>
       <div class="actions"><button class="button ${learned ? "quiet" : "primary"}" type="button" data-learned="${id}" aria-pressed="${learned}">${learned ? "완료 표시 해제" : "개념 학습 완료"}</button>
       ${hasQuiz ? `<a class="button quiet" href="${quizUrl(chapter.id, "all", index)}">관련 문제 풀기</a>` : ""}</div>
     </div>
@@ -530,6 +548,25 @@ function render({ preserveScroll = false } = {}) {
   lastRoute = route;
 }
 
+function showMemoryAnswer(button, expanded) {
+  document.getElementById(button.getAttribute("aria-controls")).hidden = !expanded;
+  button.setAttribute("aria-expanded", String(expanded));
+  button.textContent = expanded ? "답 다시 가리기" : "답 확인";
+}
+
+function toggleMemoryRecall(button) {
+  const panel = button.closest(".memory-panel");
+  const challenge = panel.querySelector("[data-memory-challenge]");
+  const showChallenge = challenge.hidden;
+  challenge.hidden = !showChallenge;
+  panel.querySelector("[data-memory-tip]").hidden = showChallenge;
+  button.closest(".lesson-content").querySelector(".lesson-explanation").hidden = showChallenge;
+  button.setAttribute("aria-expanded", String(showChallenge));
+  button.textContent = showChallenge ? "개념 다시 보기" : "가리고 떠올리기";
+  showMemoryAnswer(panel.querySelector("[data-memory-answer]"), false);
+  if (showChallenge) challenge.querySelector(".memory-prompt").focus({ preventScroll: true });
+}
+
 document.querySelector(".skip").addEventListener("click", event => {
   event.preventDefault();
   main.focus();
@@ -574,6 +611,10 @@ main.addEventListener("click", event => {
     render();
   } else if (button.hasAttribute("data-show-explanation")) {
     submitAnswer(null);
+  } else if (button.hasAttribute("data-memory-recall")) {
+    toggleMemoryRecall(button);
+  } else if (button.hasAttribute("data-memory-answer")) {
+    showMemoryAnswer(button, button.getAttribute("aria-expanded") !== "true");
   } else if (button.dataset.videoTime !== undefined) {
     const video = main.querySelector("#lecture-video");
     video.currentTime = Number(button.dataset.videoTime);
