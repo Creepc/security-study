@@ -163,6 +163,7 @@ progress::-moz-progress-bar { background: #16818a; }
 .concept-glossary dt { font-weight: 800; color: #19556a; }
 .concept-glossary dd { margin: 0; color: #263d54; }
 .concept-glossary dt, .concept-glossary dd { word-break: keep-all; overflow-wrap: anywhere; }
+.concept-source { color: #445c70; font-size: .86em; font-weight: 650; }
 .concept-related { margin-top: 10px; padding: 11px 13px; border-radius: 8px; background: #f4f2fb; }
 .concept-related h3 { color: #513972; font-size: .88rem; }
 .concept-related ul { display: flex; flex-wrap: wrap; gap: 5px 18px; list-style: none; padding: 0; margin: 5px 0 0; }

@@ -7,6 +7,7 @@ const practiceSizes = { quick: 5, round: 10 };
 const lectures = window.LECTURES ?? {};
 const sourceFigures = window.STUDY_FIGURES ?? {};
 const sourceConcepts = window.STUDY_CONCEPTS ?? {};
+const studySources = window.STUDY_SOURCES ?? {};
 const questionReferences = window.STUDY_FIGURE_REFERENCES ?? {};
 const figuresByChapter = new Map(chapters.map(chapter => [chapter.id, new Map()]));
 for (const [key, figures] of Object.entries(sourceFigures)) {
@@ -198,7 +199,7 @@ function renderLesson(chapter, lesson, index) {
   return `<details class="lesson" id="lesson-${index}" open>
     <summary><span class="lesson-title">${safe(lesson.title)}</span><span class="lesson-meta">강의 PDF ${safe(lesson.pages)}쪽${figureCount ? " · 원본 " + figureCount + "개" : ""}${learned ? " · 학습 완료" : ""}</span></summary>
     <div class="lesson-content">
-      <div class="concept-back"><a class="button quiet" href="${sourceLink}"><span aria-hidden="true">←</span> PDF 순서로 돌아가기</a></div>
+      <div class="concept-back"><a class="button quiet" href="${sourceLink}"><span aria-hidden="true">←</span> 개념 정리와 PDF 원문 표현 보기</a></div>
       ${renderMemory(lesson.memory, id)}
       <div class="lesson-explanation">${paragraphs}${renderLessonVisuals(lesson, id, chapter.id)}
         <p class="takeaway"><strong>기억할 점</strong>${safe(lesson.takeaway)}</p>
@@ -221,8 +222,16 @@ function conceptSearchText(value) {
   return value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 }
 
+function renderConceptSource(chapter, reference) {
+  if (!reference) return "";
+  const [page, original] = reference;
+  const credit = original ? `원문: ${safe(original)}` : "관련 · 보충 설명";
+  return `<span class="concept-source">(PDF ${chapter}장 ${page}쪽 ${credit})</span>`;
+}
+
 function renderConcepts(chapter, sourcePage) {
   const sections = [...(sourceConcepts[chapter.id] ?? [])];
+  const references = studySources[chapter.id] ?? {};
   const figures = [...figuresByChapter.get(chapter.id).values()].sort((a, b) => a.page - b.page);
   const lessons = chapter.lessons.map((lesson, index) => ({ lesson, index, page: lessonSourcePage(lesson) }));
   for (const { page } of [...figures, ...lessons]) {
@@ -236,10 +245,13 @@ function renderConcepts(chapter, sourcePage) {
   const groups = sections.map(section => {
     const relatedLessons = lessons.filter(lesson => includesPage(section, lesson.page));
     const illustrations = figures.filter(figure => includesPage(section, figure.page));
-    const termList = section.terms.map(term => `<div><dt>${safe(term.name)}</dt><dd>${safe(term.definition)}</dd></div>`).join("");
+    const termList = section.terms.map(term => {
+      const source = renderConceptSource(chapter.id, references[term.name]);
+      return `<div><dt>${safe(term.name)}</dt><dd>${safe(term.definition)} ${source}</dd></div>`;
+    }).join("");
     const terms = termList ? `<dl class="concept-glossary">${termList}</dl>` : "";
     const links = relatedLessons.map(({ lesson, index }) => `<li><a href="${chapterUrl(chapter.id, "learn", index)}">${safe(lesson.title)}</a></li>`).join("");
-    const keywords = [section.title, ...section.terms.flatMap(term => [term.name, ...(term.aliases ?? [])]), ...illustrations.map(figure => figure.caption)];
+    const keywords = [section.title, ...section.terms.flatMap(term => [term.name, ...(term.aliases ?? []), references[term.name]?.[1] ?? ""]), ...illustrations.map(figure => figure.caption)];
     return `<details class="lesson concept-section" id="concept-${section.page}" data-concepts="${safe(keywords.map(conceptSearchText).join(" "))}" ${current === section ? "open" : ""}>
       <summary><span class="concept-page">${section.page}${section.end && section.end !== section.page ? "–" + section.end : ""}쪽</span><span class="lesson-title">${safe(section.title)}</span></summary>
       <div class="lesson-content">${terms}${illustrations.map(figure => renderSourceFigure(figure, chapter.id)).join("")}
