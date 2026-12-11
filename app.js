@@ -5,6 +5,8 @@ const priorities = { core: "최우선", study: "공부 필요", later: "시간 �
 const questionTypes = { choice: "객관식", short: "단답형", written: "서술형" };
 const practiceSizes = { quick: 5, round: 10 };
 const lectures = window.LECTURES ?? {};
+const sourceFigures = window.STUDY_FIGURES ?? {};
+const questionReferences = window.STUDY_FIGURE_REFERENCES ?? {};
 const chapterColors = {
   5: ["#e8edf9", "#405887"], 6: ["#f6ebe4", "#75472d"],
   7: ["#e1f3ef", "#17645b"], 8: ["#e6edf9", "#3a5380"],
@@ -157,16 +159,40 @@ function renderMemory(memory, id) {
   </section>`;
 }
 
+function renderSourceFigure(figure, chapter, contextNote) {
+  const src = safe(figure.src);
+  const caption = safe(figure.caption);
+  const note = [figure.note, contextNote].filter(Boolean).join(" ");
+  return `<figure class="study-figure source-figure">
+    <a class="source-figure-view" href="${src}" target="_blank" rel="noopener">
+      <img src="${src}" alt="${safe(figure.alt)}" loading="lazy" decoding="async">
+      <span class="source-figure-zoom">크게 보기</span>
+    </a>
+    <figcaption><strong>${caption}</strong><span>강의 PDF ${safe(figure.chapter ?? chapter)}장 ${safe(figure.page)}쪽 · 원본</span></figcaption>
+    ${note ? `<p class="figure-note">${safe(note)}</p>` : ""}
+  </figure>`;
+}
+
+function renderLessonVisuals(lesson, id, chapter) {
+  const figures = sourceFigures[id] ?? [];
+  if (!figures.length) return renderDiagram(lesson.diagram);
+  const originals = figures.map(figure => renderSourceFigure(figure, chapter)).join("");
+  const exercise = lesson.diagram === "playfair"
+    ? `<details class="practice-figure"><summary>표에서 직접 암호화 연습</summary>${renderDiagram("playfair")}</details>` : "";
+  return originals + exercise;
+}
+
 function renderLesson(chapter, lesson, index, open) {
   const id = chapter.id + "-" + index;
   const learned = Boolean(progress.learned[id]);
+  const figureCount = sourceFigures[id]?.length ?? 0;
   const paragraphs = lesson.body.map(paragraph => `<p>${safe(paragraph)}</p>`).join("");
   const heading = `<span class="priority ${lesson.priority}">${priorities[lesson.priority]}</span><span class="lesson-title">${safe(lesson.title)}</span>`;
   const hasQuiz = chapter.questions.some(question => question.lesson === index);
   return `<details class="lesson" id="lesson-${index}" ${open ? "open" : ""}>
-    <summary>${heading}<span class="lesson-meta">강의 PDF ${safe(lesson.pages)}쪽${learned ? " · 학습 완료" : ""}</span></summary>
+    <summary>${heading}<span class="lesson-meta">강의 PDF ${safe(lesson.pages)}쪽${figureCount ? " · 원본 " + figureCount + "개" : ""}${learned ? " · 학습 완료" : ""}</span></summary>
     <div class="lesson-content">${renderMemory(lesson.memory, id)}
-      <div class="lesson-explanation">${paragraphs}${renderDiagram(lesson.diagram)}
+      <div class="lesson-explanation">${paragraphs}${renderLessonVisuals(lesson, id, chapter.id)}
         <p class="takeaway"><strong>기억할 점</strong>${safe(lesson.takeaway)}</p>
       </div>
       <div class="actions"><button class="button ${learned ? "quiet" : "primary"}" type="button" data-learned="${id}" aria-pressed="${learned}">${learned ? "완료 표시 해제" : "개념 학습 완료"}</button>
@@ -425,12 +451,20 @@ function renderFeedback(question, result, editable, order) {
 }
 
 function renderQuestionFigure(question) {
-  if (question.chapter.lessons[question.lesson]?.diagram === "playfair") return renderDiagram("playfair", true);
+  if (question.chapter.lessons[question.lesson]?.diagram === "playfair") {
+    return questionReferences.playfair
+      ? renderSourceFigure(questionReferences.playfair, 7) : renderDiagram("playfair", true);
+  }
   if (Array.isArray(question.matrix) && question.matrix.length === 4 &&
       question.matrix.every(value => Number.isInteger(value) && value >= 0)) {
     return renderConfusionTable(question.matrix);
   }
-  return question.figure === "blocks" ? renderDiagram("blocks") : "";
+  if (question.figure === "blocks") {
+    return questionReferences.blocks
+      ? renderSourceFigure(questionReferences.blocks, 8, "그림의 블록을 왼쪽부터 문제의 A, B, C로 읽으세요.")
+      : renderDiagram("blocks");
+  }
+  return "";
 }
 
 function renderQuiz(scope, type, lesson, batch, route) {
