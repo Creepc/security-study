@@ -8,6 +8,7 @@ const lectures = window.LECTURES ?? {};
 const sourceFigures = window.STUDY_FIGURES ?? {};
 const sourceConcepts = window.STUDY_CONCEPTS ?? {};
 const studySources = window.STUDY_SOURCES ?? {};
+const selectedConcepts = window.STUDY_ESSENTIALS ?? {};
 const questionReferences = window.STUDY_FIGURE_REFERENCES ?? {};
 const figuresByChapter = new Map(chapters.map(chapter => [chapter.id, new Map()]));
 for (const [key, figures] of Object.entries(sourceFigures)) {
@@ -91,7 +92,7 @@ function updateReviewCount() {
 
 function renderNavigation(active) {
   const links = [
-    ["home", "⌂", "학습 홈"], ["lectures/7", "▸", "영상 강의"], ["cram", "★", "벼락치기"], ["practice", "✓", "문제은행"],
+    ["home", "⌂", "학습 홈"], ["essentials", "◆", "핵심"], ["lectures/7", "▸", "영상 강의"], ["cram", "★", "벼락치기"], ["practice", "✓", "문제은행"],
     ["mock", "▤", "기말 모의고사"], ["review", "↻", "오답 노트"]
   ];
   const primary = links.map(([key, icon, label]) => `<a class="nav-link" href="#${key}" ${active === key ? 'aria-current="page"' : ""}><span class="nav-icon" aria-hidden="true">${icon}</span>${label}</a>`).join("");
@@ -123,7 +124,7 @@ function renderHome() {
       <div class="hero-copy"><div class="hero-kicker">5~10장 기말고사 범위</div>
       <h1>컴퓨터보안 기말고사</h1>
       <p class="hero-description">짧은 영상으로 원리를 이해하고, 기출 유형에 맞춰 계산하고 설명해 보세요.</p>
-      <div class="actions"><a class="button light" href="#lectures/7"><span aria-hidden="true">▸</span> 영상 강의 먼저 보기</a><a class="button ghost" href="#cram">벼락치기</a></div></div>${icon}
+      <div class="actions"><a class="button light" href="#essentials">핵심 개념 보기</a><a class="button ghost" href="#lectures/7"><span aria-hidden="true">▸</span> 영상 강의 먼저 보기</a><a class="button ghost" href="#cram">벼락치기</a></div></div>${icon}
     </section>
     <div class="dashboard-lower">
       <section class="section"><div class="section-head"><div><h2>장별 학습</h2><p class="muted">PDF 순서로 개념, 원본 그림과 표, 유형별 문제를 공부하세요.</p></div></div><div class="chapter-grid">${cards}</div></section>
@@ -229,6 +230,13 @@ function renderConceptSource(chapter, reference) {
   return `<span class="concept-source">(PDF ${chapter}장 ${page}쪽 ${credit})</span>`;
 }
 
+function renderConceptTerm(chapter, term, href) {
+  const name = safe(term.name);
+  const label = href ? `<a href="${href}">${name}</a>` : name;
+  const source = renderConceptSource(chapter, studySources[chapter]?.[term.name]);
+  return `<div><dt>${label}</dt><dd>${safe(term.definition)} ${source}</dd></div>`;
+}
+
 function renderConcepts(chapter, sourcePage) {
   const sections = [...(sourceConcepts[chapter.id] ?? [])];
   const references = studySources[chapter.id] ?? {};
@@ -245,10 +253,7 @@ function renderConcepts(chapter, sourcePage) {
   const groups = sections.map(section => {
     const relatedLessons = lessons.filter(lesson => includesPage(section, lesson.page));
     const illustrations = figures.filter(figure => includesPage(section, figure.page));
-    const termList = section.terms.map(term => {
-      const source = renderConceptSource(chapter.id, references[term.name]);
-      return `<div><dt>${safe(term.name)}</dt><dd>${safe(term.definition)} ${source}</dd></div>`;
-    }).join("");
+    const termList = section.terms.map(term => renderConceptTerm(chapter.id, term)).join("");
     const terms = termList ? `<dl class="concept-glossary">${termList}</dl>` : "";
     const links = relatedLessons.map(({ lesson, index }) => `<li><a href="${chapterUrl(chapter.id, "learn", index)}">${safe(lesson.title)}</a></li>`).join("");
     const keywords = [section.title, ...section.terms.flatMap(term => [term.name, ...(term.aliases ?? []), references[term.name]?.[1] ?? ""]), ...illustrations.map(figure => figure.caption)];
@@ -265,6 +270,33 @@ function renderConcepts(chapter, sourcePage) {
       <span class="muted" id="concept-status" role="status"></span>
     </div></section>
     <div class="lesson-list" id="concept-results">${groups}</div>`;
+}
+
+function renderEssentials() {
+  const groups = chapters.map(chapter => {
+    const sections = sourceConcepts[chapter.id] ?? [];
+    const available = new Map(sections.flatMap(section =>
+      section.terms.map(term => [term.name, { term, page: section.page }])
+    ));
+    const picks = (selectedConcepts[chapter.id] ?? []).map(name => available.get(name)).filter(Boolean);
+    return { chapter, picks };
+  });
+  const count = groups.reduce((total, group) => total + group.picks.length, 0);
+  const chapterLinks = groups.map(({ chapter }) =>
+    `<a class="button quiet" href="#essentials/${chapter.id}">${chapter.id}장 ${safe(chapter.title)}</a>`
+  ).join("");
+  const content = groups.map(({ chapter, picks }) => {
+    const titleId = "essentials-title-" + chapter.id;
+    const items = picks.map(({ term, page }) => renderConceptTerm(chapter.id, term, chapterUrl(chapter.id, "learn", "p" + page))).join("");
+    return `<section class="panel essentials-chapter" id="essentials-${chapter.id}" aria-labelledby="${titleId}">
+      <header>${chapterBadge(chapter.id)}<h2 id="${titleId}" tabindex="-1">${chapter.id}장 ${safe(chapter.title)}</h2><span>${picks.length}개</span></header>
+      <dl class="concept-glossary">${items}</dl>
+    </section>`;
+  }).join("");
+  return `<section class="page-intro essentials-intro"><h1>핵심</h1>
+    <p>기출과 알려주신 출제 단서를 바탕으로 먼저 볼 개념 ${count}개를 골랐습니다. 용어를 누르면 장별 설명과 원본 도표를 이어서 볼 수 있습니다.</p>
+    <nav class="actions" aria-label="핵심 장 바로가기">${chapterLinks}</nav>
+  </section><div class="lesson-list">${content}</div>`;
 }
 
 function durationLabel(seconds) {
@@ -621,6 +653,10 @@ function render({ preserveScroll = false } = {}) {
     main.innerHTML = renderLectures(chapter ?? chapters.find(item => item.id === 7));
     active = "lectures/7";
     label = "영상 강의";
+  } else if (name === "essentials") {
+    main.innerHTML = renderEssentials();
+    if (chapter) scrollTarget = document.getElementById("essentials-" + chapter.id);
+    label = "핵심";
   } else if (name === "mock") {
     main.innerHTML = renderMock();
     label = "기말 모의고사";
@@ -651,7 +687,7 @@ function render({ preserveScroll = false } = {}) {
   if (!preserveScroll) {
     if (scrollTarget) {
       scrollTarget.scrollIntoView({ block: "start" });
-      scrollTarget.querySelector("summary")?.focus({ preventScroll: true });
+      scrollTarget.querySelector("summary, h2")?.focus({ preventScroll: true });
     } else {
       main.focus({ preventScroll: true });
       window.scrollTo(0, 0);

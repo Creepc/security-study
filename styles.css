@@ -164,6 +164,12 @@ progress::-moz-progress-bar { background: #16818a; }
 .concept-glossary dd { margin: 0; color: #263d54; }
 .concept-glossary dt, .concept-glossary dd { word-break: keep-all; overflow-wrap: anywhere; }
 .concept-source { color: #445c70; font-size: .86em; font-weight: 650; }
+.essentials-intro { border-top: 4px solid #24818b; }
+.essentials-chapter { scroll-margin-top: 18px; }
+.essentials-chapter header { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; padding-bottom: 11px; border-bottom: 1px solid #e5edf5; }
+.essentials-chapter header > span:last-child { margin-left: auto; color: var(--muted); font-size: .85rem; white-space: nowrap; }
+.essentials-chapter dt a { text-decoration: underline; text-decoration-color: #87a9b4; text-underline-offset: .18em; }
+.essentials-chapter dt a:hover { text-decoration-color: currentColor; }
 .concept-related { margin-top: 10px; padding: 11px 13px; border-radius: 8px; background: #f4f2fb; }
 .concept-related h3 { color: #513972; font-size: .88rem; }
 .concept-related ul { display: flex; flex-wrap: wrap; gap: 5px 18px; list-style: none; padding: 0; margin: 5px 0 0; }
@@ -291,7 +297,7 @@ textarea { resize: vertical; }
   .topbar { min-height: 52px; }
   .topbar .button { min-height: 35px; padding: 6px 9px; }
   .hero-art { width: min(32vw, 240px); right: 9%; }
-  .lesson { scroll-margin-top: 112px; }
+  .lesson, .essentials-chapter { scroll-margin-top: 112px; }
 }
 @media (max-width: 630px) {
   .dashboard-lower { grid-template-columns: 1fr; }
