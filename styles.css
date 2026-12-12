@@ -164,6 +164,22 @@ progress::-moz-progress-bar { background: #16818a; }
 .concept-glossary dd { margin: 0; color: #263d54; }
 .concept-glossary dt, .concept-glossary dd { word-break: keep-all; overflow-wrap: anywhere; }
 .concept-source { color: #445c70; font-size: .86em; font-weight: 650; }
+.defense-tag { display: inline-block; margin-left: 4px; color: #286657; font-size: .74rem; font-weight: 700; white-space: nowrap; }
+.defense-study { margin: 12px 0 3px; padding: 12px; border: 1px solid #cde4dc; border-radius: 10px; background: #f0f8f5; }
+.defense-study h3 { color: #194f44; font-size: .98rem; }
+.defense-disclosure > summary { cursor: pointer; line-height: 1.5; }
+.defense-disclosure > summary h3 { display: inline; }
+.defense-disclosure > summary span { margin-left: 4px; color: #45675f; font-size: .79rem; font-weight: 650; }
+.defense-list { display: grid; gap: 8px; margin-top: 9px; }
+.defense-card { min-width: 0; padding: 11px 13px; border: 1px solid #dbe9e3; border-radius: 8px; background: var(--paper); }
+.defense-card h4 { margin: 0 0 7px; color: #174f43; font-size: .94rem; }
+.defense-card h4 a { text-decoration: underline; text-underline-offset: .18em; }
+.defense-facts { display: grid; gap: 3px; margin: 0; font-size: .88rem; }
+.defense-facts > div { display: grid; grid-template-columns: minmax(72px, max-content) minmax(0, 1fr); gap: 6px 10px; }
+.defense-facts dt { color: #174f43; font-weight: 750; }
+.defense-facts dd { margin: 0; }
+.defense-facts dd, .defense-card h4 { word-break: keep-all; overflow-wrap: anywhere; }
+.defense-sources { margin-top: 7px; font-size: .88rem; }
 .essentials-intro { border-top: 4px solid #24818b; }
 .essentials-chapter { scroll-margin-top: 18px; }
 .essentials-chapter header { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; padding-bottom: 11px; border-bottom: 1px solid #e5edf5; }
@@ -303,6 +319,8 @@ textarea { resize: vertical; }
   .dashboard-lower { grid-template-columns: 1fr; }
   .cram-layout { grid-template-columns: 1fr; }
   .concept-glossary > div { grid-template-columns: 1fr; gap: 3px; }
+  .defense-facts { gap: 8px; }
+  .defense-facts > div { grid-template-columns: minmax(0, 1fr); gap: 1px; }
   .lecture-layout { grid-template-columns: 1fr; }
   .chapter-grid { gap: 8px; }
   .chapter-card .card-top { flex-wrap: wrap; gap: 6px; }

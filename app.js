@@ -9,6 +9,7 @@ const sourceFigures = window.STUDY_FIGURES ?? {};
 const sourceConcepts = window.STUDY_CONCEPTS ?? {};
 const studySources = window.STUDY_SOURCES ?? {};
 const selectedConcepts = window.STUDY_ESSENTIALS ?? {};
+const defenseGuides = window.STUDY_DEFENSES ?? {};
 const questionReferences = window.STUDY_FIGURE_REFERENCES ?? {};
 const figuresByChapter = new Map(chapters.map(chapter => [chapter.id, new Map()]));
 for (const [key, figures] of Object.entries(sourceFigures)) {
@@ -237,9 +238,41 @@ function renderConceptTerm(chapter, term, href) {
   return `<div><dt>${label}</dt><dd>${safe(term.definition)} ${source}</dd></div>`;
 }
 
+function chapterDefenses(chapter) {
+  const sections = sourceConcepts[chapter] ?? [];
+  return (defenseGuides[chapter] ?? []).map(guide => {
+    const references = guide.terms.map(term => studySources[chapter]?.[term]).filter(Boolean);
+    const section = sections.find(item => item.terms.some(term => term.name === guide.terms[0]));
+    return { ...guide, references, page: section?.page };
+  });
+}
+
+function renderDefenseStudy(chapter, guides, inEssentials = false) {
+  if (!guides.length) return "";
+  const cards = guides.map(guide => {
+    const name = safe(guide.title);
+    const title = inEssentials && guide.page
+      ? `<a href="${chapterUrl(chapter, "learn", "p" + guide.page)}">${name}</a>` : name;
+    const sources = guide.references.map(reference => renderConceptSource(chapter, reference)).join(" ");
+    return `<article class="defense-card">
+      <h4>${title}</h4>
+      <dl class="defense-facts">
+        <div><dt>보호 대상</dt><dd>${safe(guide.target)}</dd></div>
+        <div><dt>대응 방법</dt><dd>${safe(guide.method)}</dd></div>
+        <div><dt>효과와 한계</dt><dd>${safe(guide.effect)}</dd></div>
+      </dl>
+      ${sources ? `<p class="defense-sources">${sources}</p>` : ""}
+    </article>`;
+  }).join("");
+  return inEssentials
+    ? `<details class="defense-study defense-disclosure"><summary><h3>보호·방어 정리 <span>${guides.length}개</span></h3></summary><div class="defense-list">${cards}</div></details>`
+    : `<section class="defense-study"><h3>보호·방어 정리</h3><div class="defense-list">${cards}</div></section>`;
+}
+
 function renderConcepts(chapter, sourcePage) {
   const sections = [...(sourceConcepts[chapter.id] ?? [])];
   const references = studySources[chapter.id] ?? {};
+  const defenses = chapterDefenses(chapter.id);
   const figures = [...figuresByChapter.get(chapter.id).values()].sort((a, b) => a.page - b.page);
   const lessons = chapter.lessons.map((lesson, index) => ({ lesson, index, page: lessonSourcePage(lesson) }));
   for (const { page } of [...figures, ...lessons]) {
@@ -253,13 +286,16 @@ function renderConcepts(chapter, sourcePage) {
   const groups = sections.map(section => {
     const relatedLessons = lessons.filter(lesson => includesPage(section, lesson.page));
     const illustrations = figures.filter(figure => includesPage(section, figure.page));
+    const relatedDefenses = defenses.filter(guide => includesPage(section, guide.page));
     const termList = section.terms.map(term => renderConceptTerm(chapter.id, term)).join("");
     const terms = termList ? `<dl class="concept-glossary">${termList}</dl>` : "";
     const links = relatedLessons.map(({ lesson, index }) => `<li><a href="${chapterUrl(chapter.id, "learn", index)}">${safe(lesson.title)}</a></li>`).join("");
-    const keywords = [section.title, ...section.terms.flatMap(term => [term.name, ...(term.aliases ?? []), references[term.name]?.[1] ?? ""]), ...illustrations.map(figure => figure.caption)];
+    const defenseKeywords = relatedDefenses.length ? ["보호·방어", ...relatedDefenses.map(guide => guide.title)] : [];
+    const keywords = [section.title, ...section.terms.flatMap(term => [term.name, ...(term.aliases ?? []), references[term.name]?.[1] ?? ""]), ...illustrations.map(figure => figure.caption), ...defenseKeywords];
     return `<details class="lesson concept-section" id="concept-${section.page}" data-concepts="${safe(keywords.map(conceptSearchText).join(" "))}" ${current === section ? "open" : ""}>
-      <summary><span class="concept-page">${section.page}${section.end && section.end !== section.page ? "–" + section.end : ""}쪽</span><span class="lesson-title">${safe(section.title)}</span></summary>
+      <summary><span class="concept-page">${section.page}${section.end && section.end !== section.page ? "–" + section.end : ""}쪽</span><span class="lesson-title">${safe(section.title)}${relatedDefenses.length ? ' <span class="defense-tag">보호·방어</span>' : ""}</span></summary>
       <div class="lesson-content">${terms}${illustrations.map(figure => renderSourceFigure(figure, chapter.id)).join("")}
+        ${renderDefenseStudy(chapter.id, relatedDefenses)}
         ${links ? `<div class="concept-related"><h3>암기 팁과 연습</h3><ul>${links}</ul></div>` : ""}
       </div></details>`;
   }).join("");
@@ -292,13 +328,15 @@ function renderEssentials() {
   const content = groups.map(({ chapter, picks }) => {
     const titleId = "essentials-title-" + chapter.id;
     const items = picks.map(({ term, page }) => renderConceptTerm(chapter.id, term, chapterUrl(chapter.id, "learn", "p" + page))).join("");
+    const defenses = renderDefenseStudy(chapter.id, chapterDefenses(chapter.id), true);
     return `<section class="panel essentials-chapter" id="essentials-${chapter.id}" aria-labelledby="${titleId}">
       <header>${chapterBadge(chapter.id)}<h2 id="${titleId}" tabindex="-1">${chapter.id}장 ${safe(chapter.title)}</h2><span>${picks.length}개</span></header>
+      ${defenses}
       <dl class="concept-glossary">${items}</dl>
     </section>`;
   }).join("");
   return `<section class="page-intro essentials-intro"><h1>핵심</h1>
-    <p>기출과 알려주신 출제 단서를 바탕으로 먼저 볼 개념 ${count}개를 골랐습니다. 용어를 누르면 장별 설명과 원본 도표를 이어서 볼 수 있습니다.</p>
+    <p>기출과 알려주신 출제 단서를 바탕으로 먼저 볼 개념 ${count}개를 골랐습니다. 각 장의 ‘보호·방어 정리’를 열면 보호 대상과 대응 방법을 같이 복습할 수 있습니다.</p>
     <nav class="actions" aria-label="핵심 장 바로가기">${chapterLinks}</nav>
   </section><div class="lesson-list">${content}</div>`;
 }
