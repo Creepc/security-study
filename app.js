@@ -231,7 +231,7 @@ function renderConceptSource(chapter, reference) {
 }
 
 function renderConceptTerm(chapter, term, href) {
-  const name = safe(term.name);
+  const name = safe(term.label ?? term.name);
   const label = href ? `<a href="${href}">${name}</a>` : name;
   const source = renderConceptSource(chapter, studySources[chapter]?.[term.name]);
   return `<div><dt>${label}</dt><dd>${safe(term.definition)} ${source}</dd></div>`;
@@ -278,7 +278,11 @@ function renderEssentials() {
     const available = new Map(sections.flatMap(section =>
       section.terms.map(term => [term.name, { term, page: section.page }])
     ));
-    const picks = (selectedConcepts[chapter.id] ?? []).map(name => available.get(name)).filter(Boolean);
+    const picks = (selectedConcepts[chapter.id] ?? []).map(pick => {
+      if (typeof pick === "string") return available.get(pick);
+      const entry = available.get(pick.name);
+      return entry && { page: entry.page, term: { ...entry.term, ...pick } };
+    }).filter(Boolean);
     return { chapter, picks };
   });
   const count = groups.reduce((total, group) => total + group.picks.length, 0);
