@@ -179,6 +179,9 @@ progress::-moz-progress-bar { background: #16818a; }
 .defense-facts dt { color: #174f43; font-weight: 750; }
 .defense-facts dd { margin: 0; }
 .defense-facts dd, .defense-card h4 { word-break: keep-all; overflow-wrap: anywhere; }
+.defense-problem { margin-bottom: 3px; padding: 4px 0 7px; border-bottom: 1px solid #ece3d8; }
+.defense-problem dt, .defense-problem strong { color: #75451c; }
+.defense-problem strong { margin-right: .32em; }
 .defense-sources { margin-top: 7px; font-size: .88rem; }
 .essentials-intro { border-top: 4px solid #24818b; }
 .essentials-chapter { scroll-margin-top: 18px; }

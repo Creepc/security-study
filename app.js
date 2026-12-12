@@ -241,7 +241,7 @@ function renderConceptTerm(chapter, term, href) {
 function chapterDefenses(chapter) {
   const sections = sourceConcepts[chapter] ?? [];
   return (defenseGuides[chapter] ?? []).map(guide => {
-    const references = guide.terms.map(term => studySources[chapter]?.[term]).filter(Boolean);
+    const references = guide.terms.map(term => studySources[chapter]?.[term]).filter(Boolean).sort((a, b) => a[0] - b[0]);
     const section = sections.find(item => item.terms.some(term => term.name === guide.terms[0]));
     return { ...guide, references, page: section?.page };
   });
@@ -257,6 +257,7 @@ function renderDefenseStudy(chapter, guides, inEssentials = false) {
     return `<article class="defense-card">
       <h4>${title}</h4>
       <dl class="defense-facts">
+        <div class="defense-problem"><dt>문제 상황</dt><dd><strong>${safe(guide.problem.name)}</strong> ${safe(guide.problem.description)}</dd></div>
         <div><dt>보호 대상</dt><dd>${safe(guide.target)}</dd></div>
         <div><dt>대응 방법</dt><dd>${safe(guide.method)}</dd></div>
         <div><dt>효과와 한계</dt><dd>${safe(guide.effect)}</dd></div>
@@ -290,7 +291,8 @@ function renderConcepts(chapter, sourcePage) {
     const termList = section.terms.map(term => renderConceptTerm(chapter.id, term)).join("");
     const terms = termList ? `<dl class="concept-glossary">${termList}</dl>` : "";
     const links = relatedLessons.map(({ lesson, index }) => `<li><a href="${chapterUrl(chapter.id, "learn", index)}">${safe(lesson.title)}</a></li>`).join("");
-    const defenseKeywords = relatedDefenses.length ? ["보호·방어", ...relatedDefenses.map(guide => guide.title)] : [];
+    const defenseKeywords = relatedDefenses.length
+      ? ["보호·방어", ...relatedDefenses.flatMap(guide => [guide.title, guide.problem.name])] : [];
     const keywords = [section.title, ...section.terms.flatMap(term => [term.name, ...(term.aliases ?? []), references[term.name]?.[1] ?? ""]), ...illustrations.map(figure => figure.caption), ...defenseKeywords];
     return `<details class="lesson concept-section" id="concept-${section.page}" data-concepts="${safe(keywords.map(conceptSearchText).join(" "))}" ${current === section ? "open" : ""}>
       <summary><span class="concept-page">${section.page}${section.end && section.end !== section.page ? "–" + section.end : ""}쪽</span><span class="lesson-title">${safe(section.title)}${relatedDefenses.length ? ' <span class="defense-tag">보호·방어</span>' : ""}</span></summary>
@@ -336,7 +338,7 @@ function renderEssentials() {
     </section>`;
   }).join("");
   return `<section class="page-intro essentials-intro"><h1>핵심</h1>
-    <p>기출과 알려주신 출제 단서를 바탕으로 먼저 볼 개념 ${count}개를 골랐습니다. 각 장의 ‘보호·방어 정리’를 열면 보호 대상과 대응 방법을 같이 복습할 수 있습니다.</p>
+    <p>기출과 알려주신 출제 단서를 바탕으로 먼저 볼 개념 ${count}개를 골랐습니다. 각 장의 ‘보호·방어 정리’에서 문제 상황과 대응 방법을 함께 복습할 수 있습니다.</p>
     <nav class="actions" aria-label="핵심 장 바로가기">${chapterLinks}</nav>
   </section><div class="lesson-list">${content}</div>`;
 }
