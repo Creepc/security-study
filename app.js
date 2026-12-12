@@ -293,7 +293,10 @@ function renderConcepts(chapter, sourcePage) {
     const links = relatedLessons.map(({ lesson, index }) => `<li><a href="${chapterUrl(chapter.id, "learn", index)}">${safe(lesson.title)}</a></li>`).join("");
     const defenseKeywords = relatedDefenses.length
       ? ["보호·방어", ...relatedDefenses.flatMap(guide => [guide.title, guide.problem.name])] : [];
-    const keywords = [section.title, ...section.terms.flatMap(term => [term.name, ...(term.aliases ?? []), references[term.name]?.[1] ?? ""]), ...illustrations.map(figure => figure.caption), ...defenseKeywords];
+    const termKeywords = section.terms.flatMap(term => [
+      term.name, term.label, ...(term.aliases ?? []), references[term.name]?.[1]
+    ]).filter(Boolean);
+    const keywords = [section.title, ...termKeywords, ...illustrations.map(figure => figure.caption), ...defenseKeywords];
     return `<details class="lesson concept-section" id="concept-${section.page}" data-concepts="${safe(keywords.map(conceptSearchText).join(" "))}" ${current === section ? "open" : ""}>
       <summary><span class="concept-page">${section.page}${section.end && section.end !== section.page ? "–" + section.end : ""}쪽</span><span class="lesson-title">${safe(section.title)}${relatedDefenses.length ? ' <span class="defense-tag">보호·방어</span>' : ""}</span></summary>
       <div class="lesson-content">${terms}${illustrations.map(figure => renderSourceFigure(figure, chapter.id)).join("")}
@@ -807,12 +810,13 @@ main.addEventListener("click", event => {
 main.addEventListener("input", event => {
   if (event.target.id !== "concept-search") return;
   const query = conceptSearchText(event.target.value);
+  const words = event.target.value.split(/\s+/).map(conceptSearchText).filter(Boolean);
   let matches = 0;
   for (const section of main.querySelectorAll(".concept-section")) {
     const { concepts, openBeforeSearch } = section.dataset;
     if (query) {
       if (openBeforeSearch === undefined) section.dataset.openBeforeSearch = String(section.open);
-      const found = concepts.split(" ").some(keyword => keyword.includes(query));
+      const found = concepts.includes(query) || words.every(word => concepts.includes(word));
       section.hidden = !found;
       section.open = found;
       matches += Number(found);
