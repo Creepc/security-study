@@ -189,6 +189,13 @@ progress::-moz-progress-bar { background: #16818a; }
 .essentials-chapter header > span:last-child { margin-left: auto; color: var(--muted); font-size: .85rem; white-space: nowrap; }
 .essentials-chapter dt a { text-decoration: underline; text-decoration-color: #87a9b4; text-underline-offset: .18em; }
 .essentials-chapter dt a:hover { text-decoration-color: currentColor; }
+.core-unit { margin: 15px 0 20px; }
+.core-unit > h3 { padding: 9px 12px; border-radius: 7px; background: #e5f3f1; color: #144f49; font-size: 1.06rem; }
+.core-topic { margin: 10px 0; padding: 10px 12px 3px; border: 1px solid var(--line); border-radius: 9px; scroll-margin-top: 62px; }
+.core-topic-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding-bottom: 7px; border-bottom: 1px solid #e5edf5; }
+.core-topic-heading h4 { margin: 0; color: #142b42; font-size: .97rem; line-height: 1.4; }
+.core-topic-heading a { margin-left: auto; color: var(--muted); font-size: .8rem; text-decoration: underline; text-underline-offset: .17em; }
+.core-topic .concept-glossary > div { padding-inline: 0; padding-block: 8px; }
 .concept-related { margin-top: 10px; padding: 11px 13px; border-radius: 8px; background: #f4f2fb; }
 .concept-related h3 { color: #513972; font-size: .88rem; }
 .concept-related ul { display: flex; flex-wrap: wrap; gap: 5px 18px; list-style: none; padding: 0; margin: 5px 0 0; }
@@ -317,6 +324,7 @@ textarea { resize: vertical; }
   .topbar .button { min-height: 35px; padding: 6px 9px; }
   .hero-art { width: min(32vw, 240px); right: 9%; }
   .lesson, .essentials-chapter { scroll-margin-top: 112px; }
+  .core-topic { scroll-margin-top: 156px; }
 }
 @media (max-width: 630px) {
   .dashboard-lower { grid-template-columns: 1fr; }

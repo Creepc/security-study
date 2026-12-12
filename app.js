@@ -8,7 +8,7 @@ const lectures = window.LECTURES ?? {};
 const sourceFigures = window.STUDY_FIGURES ?? {};
 const sourceConcepts = window.STUDY_CONCEPTS ?? {};
 const studySources = window.STUDY_SOURCES ?? {};
-const selectedConcepts = window.STUDY_ESSENTIALS ?? {};
+const coreTopics = window.STUDY_CORE_TOPICS ?? {};
 const defenseGuides = window.STUDY_DEFENSES ?? {};
 const questionReferences = window.STUDY_FIGURE_REFERENCES ?? {};
 const figuresByChapter = new Map(chapters.map(chapter => [chapter.id, new Map()]));
@@ -296,7 +296,10 @@ function renderConcepts(chapter, sourcePage) {
     const termKeywords = section.terms.flatMap(term => [
       term.name, term.label, ...(term.aliases ?? []), references[term.name]?.[1]
     ]).filter(Boolean);
-    const keywords = [section.title, ...termKeywords, ...illustrations.map(figure => figure.caption), ...defenseKeywords];
+    const topicKeywords = (coreTopics[chapter.id] ?? []).flatMap(unit => unit.topics
+      .filter(topic => includesPage(section, topic.page) || includesPage(topic, section.page))
+      .flatMap(topic => [unit.title, topic.title]));
+    const keywords = [section.title, ...termKeywords, ...topicKeywords, ...illustrations.map(figure => figure.caption), ...defenseKeywords];
     return `<details class="lesson concept-section" id="concept-${section.page}" data-concepts="${safe(keywords.map(conceptSearchText).join(" "))}" ${current === section ? "open" : ""}>
       <summary><span class="concept-page">${section.page}${section.end && section.end !== section.page ? "–" + section.end : ""}쪽</span><span class="lesson-title">${safe(section.title)}${relatedDefenses.length ? ' <span class="defense-tag">보호·방어</span>' : ""}</span></summary>
       <div class="lesson-content">${terms}${illustrations.map(figure => renderSourceFigure(figure, chapter.id)).join("")}
@@ -313,35 +316,45 @@ function renderConcepts(chapter, sourcePage) {
     <div class="lesson-list" id="concept-results">${groups}</div>`;
 }
 
+function renderCoreTopic(chapter, topic, available) {
+  const items = topic.terms.map(pick => {
+    const name = typeof pick === "string" ? pick : pick.name;
+    const entry = available.get(name);
+    if (!entry) return "";
+    const term = typeof pick === "string" ? entry.term : { ...entry.term, ...pick };
+    return renderConceptTerm(chapter, term, chapterUrl(chapter, "learn", "p" + entry.page));
+  }).join("");
+  const pages = topic.page + (topic.end && topic.end !== topic.page ? "–" + topic.end : "");
+  return `<section class="core-topic" id="essentials-${chapter}-p${topic.page}">
+    <div class="core-topic-heading"><h4 tabindex="-1">${safe(topic.title)}</h4><a href="${chapterUrl(chapter, "learn", "p" + topic.page)}">PDF ${pages}쪽</a></div>
+    <dl class="concept-glossary">${items}</dl>
+  </section>`;
+}
+
 function renderEssentials() {
-  const groups = chapters.map(chapter => {
+  const chapterLinks = chapters.map(chapter =>
+    `<a class="button quiet" href="#essentials/${chapter.id}">${chapter.id}장 ${safe(chapter.title)}</a>`
+  ).join("");
+  const content = chapters.map(chapter => {
+    const units = coreTopics[chapter.id] ?? [];
     const sections = sourceConcepts[chapter.id] ?? [];
     const available = new Map(sections.flatMap(section =>
       section.terms.map(term => [term.name, { term, page: section.page }])
     ));
-    const picks = (selectedConcepts[chapter.id] ?? []).map(pick => {
-      if (typeof pick === "string") return available.get(pick);
-      const entry = available.get(pick.name);
-      return entry && { page: entry.page, term: { ...entry.term, ...pick } };
-    }).filter(Boolean);
-    return { chapter, picks };
-  });
-  const count = groups.reduce((total, group) => total + group.picks.length, 0);
-  const chapterLinks = groups.map(({ chapter }) =>
-    `<a class="button quiet" href="#essentials/${chapter.id}">${chapter.id}장 ${safe(chapter.title)}</a>`
-  ).join("");
-  const content = groups.map(({ chapter, picks }) => {
+    const topicCount = units.reduce((count, unit) => count + unit.topics.length, 0);
+    const topics = units.map(unit => `<section class="core-unit">
+      <h3>${safe(unit.title)}</h3>
+      ${unit.topics.map(topic => renderCoreTopic(chapter.id, topic, available)).join("")}
+    </section>`).join("");
     const titleId = "essentials-title-" + chapter.id;
-    const items = picks.map(({ term, page }) => renderConceptTerm(chapter.id, term, chapterUrl(chapter.id, "learn", "p" + page))).join("");
     const defenses = renderDefenseStudy(chapter.id, chapterDefenses(chapter.id), true);
     return `<section class="panel essentials-chapter" id="essentials-${chapter.id}" aria-labelledby="${titleId}">
-      <header>${chapterBadge(chapter.id)}<h2 id="${titleId}" tabindex="-1">${chapter.id}장 ${safe(chapter.title)}</h2><span>${picks.length}개</span></header>
-      ${defenses}
-      <dl class="concept-glossary">${items}</dl>
+      <header>${chapterBadge(chapter.id)}<h2 id="${titleId}" tabindex="-1">${chapter.id}장 ${safe(chapter.title)}</h2><span>${topicCount}개 주제</span></header>
+      ${topics}${defenses}
     </section>`;
   }).join("");
   return `<section class="page-intro essentials-intro"><h1>핵심</h1>
-    <p>기출과 알려주신 출제 단서를 바탕으로 먼저 볼 개념 ${count}개를 골랐습니다. 각 장의 ‘보호·방어 정리’에서 문제 상황과 대응 방법을 함께 복습할 수 있습니다.</p>
+    <p>강의 PDF 목차 순서로 주제와 그 주제에 쓰이는 핵심 기법을 묶었습니다. 용어나 쪽수를 누르면 장별 설명과 원본 도표를 볼 수 있습니다.</p>
     <nav class="actions" aria-label="핵심 장 바로가기">${chapterLinks}</nav>
   </section><div class="lesson-list">${content}</div>`;
 }
@@ -702,7 +715,10 @@ function render({ preserveScroll = false } = {}) {
     label = "영상 강의";
   } else if (name === "essentials") {
     main.innerHTML = renderEssentials();
-    if (chapter) scrollTarget = document.getElementById("essentials-" + chapter.id);
+    if (chapter) {
+      const id = "essentials-" + chapter.id;
+      scrollTarget = document.getElementById(id + "-" + param) ?? document.getElementById(id);
+    }
     label = "핵심";
   } else if (name === "mock") {
     main.innerHTML = renderMock();
@@ -734,7 +750,7 @@ function render({ preserveScroll = false } = {}) {
   if (!preserveScroll) {
     if (scrollTarget) {
       scrollTarget.scrollIntoView({ block: "start" });
-      scrollTarget.querySelector("summary, h2")?.focus({ preventScroll: true });
+      scrollTarget.querySelector("summary, h2, h4")?.focus({ preventScroll: true });
     } else {
       main.focus({ preventScroll: true });
       window.scrollTo(0, 0);
