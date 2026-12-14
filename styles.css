@@ -210,6 +210,27 @@ progress::-moz-progress-bar { background: #16818a; }
 .core-topic-heading h4 { margin: 0; color: #142b42; font-size: .97rem; line-height: 1.4; }
 .core-topic-heading a { margin-left: auto; color: var(--muted); font-size: .8rem; text-decoration: underline; text-underline-offset: .17em; }
 .core-topic .concept-glossary > div { padding-inline: 0; padding-block: 8px; }
+.essentials-chapter header a, .attack-heading a, .attack-index a { color: #155e56; text-decoration: underline; text-underline-offset: .19em; }
+.attack-search { margin-top: 17px; width: min(100%, 470px); }
+.attack-index { display: flex; flex-wrap: wrap; gap: 6px 17px; margin: 12px 0; font-size: .86rem; }
+.attack-guide { margin: 10px 0; border: 1px solid #c9e3da; border-radius: 9px; scroll-margin-top: 62px; word-break: keep-all; overflow-wrap: anywhere; }
+.attack-heading { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; background: #eff8f4; padding: 9px 13px; border-radius: 9px 9px 0 0; }
+.attack-heading h5 { margin: 0; color: #134a42; font-size: 1.02rem; line-height: 1.55; }
+.attack-heading h5 span { display: inline-block; background: #186558; color: white; font-size: .77rem; border-radius: 5px; margin-right: 9px; vertical-align: .08em; padding: 2px 7px; }
+.attack-heading a { margin-left: auto; font-size: .81rem; }
+.attack-risk { padding: 9px 13px; font-size: .92rem; }
+.attack-risk strong { margin-right: 6px; color: #804621; }
+.response-list { margin: 0; padding: 0 13px; }
+.response-list > div { display: grid; grid-template-columns: minmax(145px, 25%) minmax(0, 1fr); gap: 4px 18px; border-top: 1px solid #deebe6; padding: 11px 0; }
+.response-list dt { font-size: .95rem; font-weight: 750; color: #154f43; }
+.response-list dt span { display: block; margin-top: 4px; font-size: .78rem; color: #814718; font-weight: 650; }
+.response-list dd { margin: 0; font-size: .94rem; }
+.response-source { margin-top: 7px; padding: 6px 10px; border-left: 3px solid #92c5b6; background: #f4faf8; font-size: .88rem; color: #304e50; line-height: 1.6; }
+.response-source strong { display: block; font-size: .81rem; color: #24594e; }
+.response-source blockquote, .response-source ul { margin: 0; }
+.response-source ul { padding-left: 1.2em; }
+.concept-related.attack-links { background: #eff8f4; }
+.concept-related.attack-links h3, .concept-related.attack-links a { color: #155e56; }
 .concept-related { margin-top: 10px; padding: 11px 13px; border-radius: 8px; background: #f4f2fb; }
 .concept-related h3 { color: #513972; font-size: .88rem; }
 .concept-related ul { display: flex; flex-wrap: wrap; gap: 5px 18px; list-style: none; padding: 0; margin: 5px 0 0; }
@@ -338,7 +359,7 @@ textarea { resize: vertical; }
   .topbar .button { min-height: 35px; padding: 6px 9px; }
   .hero-art { width: min(32vw, 240px); right: 9%; }
   .lesson, .essentials-chapter { scroll-margin-top: 112px; }
-  .core-topic { scroll-margin-top: 156px; }
+  .core-topic, .attack-guide { scroll-margin-top: 156px; }
 }
 @media (max-width: 630px) {
   .dashboard-lower { grid-template-columns: 1fr; }
@@ -346,6 +367,12 @@ textarea { resize: vertical; }
   .concept-glossary > div { grid-template-columns: 1fr; gap: 3px; }
   .defense-facts { gap: 8px; }
   .defense-facts > div { grid-template-columns: minmax(0, 1fr); gap: 1px; }
+  .core-topic { padding-inline: 8px; }
+  .attack-guide { font-size: .92rem; }
+  .attack-heading, .attack-risk, .response-list { padding-inline: 9px; }
+  .attack-heading a { margin-left: 0; }
+  .response-list > div { grid-template-columns: minmax(0, 1fr); }
+  .response-list dt span { display: inline-block; margin: 0 0 0 5px; }
   .lecture-layout { grid-template-columns: 1fr; }
   .chapter-grid { gap: 8px; }
   .chapter-card .card-top { flex-wrap: wrap; gap: 6px; }

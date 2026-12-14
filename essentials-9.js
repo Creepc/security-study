@@ -7,7 +7,7 @@ window.STUDY_CORE_TOPICS = {
         {
           title: '인증 수단과 MFA',
           page: 4,
-          end: 10,
+          end: 11,
           terms: [
             {
               name: '지식·소유·특성 요인',
@@ -70,7 +70,7 @@ window.STUDY_CORE_TOPICS = {
         {
           title: 'HIDS·NIDS의 관찰 범위와 SIEM·SOAR',
           page: 20,
-          end: 23,
+          end: 29,
           terms: [
             {
               name: 'NIDS',
@@ -181,6 +181,22 @@ window.STUDY_CORE_TOPICS = {
           ]
         },
         {
+          title: '단말 보안과 악성 메일 필터링',
+          page: 51, end: 56,
+          terms: [
+            {
+              name: '백신', label: '백신과 호스트 방화벽',
+              definition: '백신은 단말에서 악성 코드의 실행을 탐지하고 조치합니다. 호스트 방화벽은 해당 단말에 들어오고 나가는 통신을 통제합니다.',
+              sources: ['백신', '호스트 방화벽']
+            },
+            {
+              name: '메일 헤더 필터링', label: '헤더와 본문·첨부 파일 검사',
+              definition: '헤더로 발송 경로와 발신 정보를 확인하고, 본문·링크·첨부 파일에서도 위험 신호를 찾습니다.',
+              sources: ['메일 헤더 필터링', '메일 콘텐츠·첨부 검사']
+            }
+          ]
+        },
+        {
           title: 'DRM의 이용 권한과 DLP의 유출 방지',
           page: 57,
           end: 59,
@@ -196,6 +212,11 @@ window.STUDY_CORE_TOPICS = {
               definition: '데이터의 내용과 분류, 이동 경로를 확인해 승인되지 않은 복사나 전송을 감시·제한합니다. 민감한 자료를 외부 메일로 보내는 일을 막는 경우에 해당합니다.'
             }
           ]
+        },
+        {
+          title: '클라우드 보안 책임과 통제의 연계',
+          page: 60, end: 61,
+          terms: ['클라우드 공유 책임', 'IaaS 책임 분담']
         }
       ]
     }

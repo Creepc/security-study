@@ -10,6 +10,7 @@ const sourceConcepts = window.STUDY_CONCEPTS ?? {};
 const studySources = window.STUDY_SOURCES ?? {};
 const coreTopics = window.STUDY_CORE_TOPICS ?? {};
 const defenseGuides = window.STUDY_DEFENSES ?? {};
+const countermeasures = window.STUDY_COUNTERMEASURES ?? {};
 const questionReferences = window.STUDY_FIGURE_REFERENCES ?? {};
 const figuresByChapter = new Map(chapters.map(chapter => [chapter.id, new Map()]));
 for (const [key, figures] of Object.entries(sourceFigures)) {
@@ -239,6 +240,13 @@ function conceptReferences(chapter, names) {
   });
 }
 
+function renderOriginalLines(original) {
+  const lines = original.split(/\s*•\s*|\n+/).map(line => line.trim()).filter(Boolean);
+  return lines.length > 1
+    ? `<ul>${lines.map(line => `<li>${safe(line)}</li>`).join("")}</ul>`
+    : safe(lines[0]);
+}
+
 // A comparison can cite several glossary terms. Keep each subject with its own
 // passage, and show a shared passage only once when the PDF defines both together.
 function renderConceptSources(chapter, references) {
@@ -254,10 +262,6 @@ function renderConceptSources(chapter, references) {
   const rows = Array.from(passages.values(), ({ page, original, subjects, term }) => {
     const subject = [...subjects].join(" · ");
     const showTerm = term && !subject.includes(term);
-    const lines = original?.split(/\s*•\s*|\n+/).map(line => line.trim()).filter(Boolean) ?? [];
-    const quote = lines.length > 1
-      ? `<ul>${lines.map(line => `<li>${safe(line)}</li>`).join("")}</ul>`
-      : safe(lines[0]);
     const credit = original ? "원문" : "관련";
     return `<div class="concept-source">
       <div class="source-subject">
@@ -265,7 +269,7 @@ function renderConceptSources(chapter, references) {
         ${showTerm ? `<span class="source-heading">${safe(subject)}</span>` : ""}
         <span>(PDF ${chapter}장 ${page}쪽 ${credit})</span>
       </div>
-      ${original ? `<blockquote>${quote}</blockquote>` : '<span class="muted">개념 이해를 위한 보충 설명입니다.</span>'}
+      ${original ? `<blockquote>${renderOriginalLines(original)}</blockquote>` : '<span class="muted">개념 이해를 위한 보충 설명입니다.</span>'}
     </div>`;
   });
   return `<div class="concept-sources">${rows.join("")}</div>`;
@@ -305,8 +309,37 @@ function renderDefenseStudy(chapter, guides, inEssentials = false) {
     </article>`;
   }).join("");
   return inEssentials
-    ? `<details class="defense-study defense-disclosure"><summary><h3>보호·방어 정리 <span>${guides.length}개</span></h3></summary><div class="defense-list">${cards}</div></details>`
+    ? `<details class="defense-study defense-disclosure"><summary><h3>보호 대상과 효과·한계 복습 <span>${guides.length}개</span></h3></summary><div class="defense-list">${cards}</div></details>`
     : `<section class="defense-study"><h3>보호·방어 정리</h3><div class="defense-list">${cards}</div></section>`;
+}
+
+function attackId(chapter, item) {
+  return "a" + item.topic + "-" + (countermeasures[chapter].filter(row => row.topic === item.topic).indexOf(item) + 1);
+}
+
+function attackLink(chapter, item) {
+  return `<a href="#essentials/defenses/${chapter}/${attackId(chapter, item)}">${safe(item.attack)}</a>`;
+}
+
+function renderCountermeasure(chapter, item) {
+  const steps = item.responses.map(response => {
+    const note = response.related ? "관련 원문을 적용한 설명" : response.shared ? "PDF 공통 대책" : "";
+    const quotes = response.refs.map(([page, original, subject]) => `
+      <div class="response-source">
+        <strong>${subject ? safe(subject) + " " : ""}(PDF ${chapter}장 ${page}쪽 원문)</strong>
+        <blockquote>${renderOriginalLines(original)}</blockquote>
+      </div>`).join("");
+    return `<div><dt>${safe(response.label)}${note ? `<span>${note}</span>` : ""}</dt>
+      <dd><p>${safe(response.text)}</p>${quotes}</dd></div>`;
+  }).join("");
+  return `<article class="attack-guide" id="essentials-${chapter}-${attackId(chapter, item)}">
+    <div class="attack-heading">
+      <h5 tabindex="-1"><span>대응책</span>${safe(item.attack)}</h5>
+      <a href="${chapterUrl(chapter, "learn", "p" + item.page)}">개념 보기 · ${chapter}장 ${item.page}쪽</a>
+    </div>
+    <p class="attack-risk"><strong>문제 상황</strong> ${safe(item.risk)}</p>
+    <dl class="response-list">${steps}</dl>
+  </article>`;
 }
 
 function renderConcepts(chapter, sourcePage) {
@@ -326,6 +359,8 @@ function renderConcepts(chapter, sourcePage) {
     const relatedLessons = lessons.filter(lesson => includesPage(section, lesson.page));
     const illustrations = figures.filter(figure => includesPage(section, figure.page));
     const relatedDefenses = defenses.filter(guide => includesPage(section, guide.page));
+    const attacks = (countermeasures[chapter.id] ?? []).filter(item => includesPage(section, item.page));
+    const attackLinks = attacks.map(item => `<li>${attackLink(chapter.id, item)}</li>`).join("");
     const termList = section.terms.map(term => renderConceptTerm(chapter.id, term)).join("");
     const terms = termList ? `<dl class="concept-glossary">${termList}</dl>` : "";
     const links = relatedLessons.map(({ lesson, index }) => `<li><a href="${chapterUrl(chapter.id, "learn", index)}">${safe(lesson.title)}</a></li>`).join("");
@@ -338,10 +373,13 @@ function renderConcepts(chapter, sourcePage) {
     const topicKeywords = (coreTopics[chapter.id] ?? []).flatMap(unit => unit.topics
       .filter(topic => includesPage(section, topic.page) || includesPage(topic, section.page))
       .flatMap(topic => [unit.title, topic.title]));
-    const keywords = [section.title, ...termKeywords, ...topicKeywords, ...illustrations.map(figure => figure.caption), ...defenseKeywords];
+    const attackKeywords = attacks.flatMap(item => ["대응책", item.attack, ...item.responses.map(response => response.label)]);
+    const keywords = [section.title, ...termKeywords, ...topicKeywords, ...illustrations.map(figure => figure.caption), ...defenseKeywords, ...attackKeywords];
     return `<details class="lesson concept-section" id="concept-${section.page}" data-concepts="${safe(keywords.map(conceptSearchText).join(" "))}" ${current === section ? "open" : ""}>
-      <summary><span class="concept-page">${section.page}${section.end && section.end !== section.page ? "–" + section.end : ""}쪽</span><span class="lesson-title">${safe(section.title)}${relatedDefenses.length ? ' <span class="defense-tag">보호·방어</span>' : ""}</span></summary>
-      <div class="lesson-content">${terms}${illustrations.map(figure => renderSourceFigure(figure, chapter.id)).join("")}
+      <summary><span class="concept-page">${section.page}${section.end && section.end !== section.page ? "–" + section.end : ""}쪽</span><span class="lesson-title">${safe(section.title)}${attackLinks || relatedDefenses.length ? ' <span class="defense-tag">보호·방어</span>' : ""}</span></summary>
+      <div class="lesson-content">
+        ${attackLinks ? `<div class="concept-related attack-links"><h3>공격별 대응책과 PDF 원문</h3><ul>${attackLinks}</ul></div>` : ""}
+        ${terms}${illustrations.map(figure => renderSourceFigure(figure, chapter.id)).join("")}
         ${renderDefenseStudy(chapter.id, relatedDefenses)}
         ${links ? `<div class="concept-related"><h3>암기 팁과 연습</h3><ul>${links}</ul></div>` : ""}
       </div></details>`;
@@ -355,8 +393,10 @@ function renderConcepts(chapter, sourcePage) {
     <div class="lesson-list" id="concept-results">${groups}</div>`;
 }
 
-function renderCoreTopic(chapter, topic, available) {
-  const items = topic.terms.map(pick => {
+function renderCoreTopic(chapter, topic, available, onlyDefenses) {
+  const attacks = (countermeasures[chapter] ?? []).filter(item => item.topic === topic.page);
+  if (onlyDefenses && !attacks.length) return "";
+  const items = onlyDefenses ? "" : topic.terms.map(pick => {
     const name = typeof pick === "string" ? pick : pick.name;
     const entry = available.get(name);
     if (!entry) return "";
@@ -366,13 +406,15 @@ function renderCoreTopic(chapter, topic, available) {
   const pages = topic.page + (topic.end && topic.end !== topic.page ? "–" + topic.end : "");
   return `<section class="core-topic" id="essentials-${chapter}-p${topic.page}">
     <div class="core-topic-heading"><h4 tabindex="-1">${safe(topic.title)}</h4><a href="${chapterUrl(chapter, "learn", "p" + topic.page)}">PDF ${pages}쪽</a></div>
-    <dl class="concept-glossary">${items}</dl>
+    ${items ? `<dl class="concept-glossary">${items}</dl>` : ""}
+    ${attacks.map(item => renderCountermeasure(chapter, item)).join("")}
   </section>`;
 }
 
-function renderEssentials() {
+function renderEssentials(onlyDefenses = false) {
+  const base = onlyDefenses ? "#essentials/defenses" : "#essentials";
   const chapterLinks = chapters.map(chapter =>
-    `<a class="button quiet" href="#essentials/${chapter.id}">${chapter.id}장 ${safe(chapter.title)}</a>`
+    `<a class="button quiet" href="${base}/${chapter.id}">${chapter.id}장 ${safe(chapter.title)}</a>`
   ).join("");
   const content = chapters.map(chapter => {
     const units = coreTopics[chapter.id] ?? [];
@@ -380,22 +422,34 @@ function renderEssentials() {
     const available = new Map(sections.flatMap(section =>
       section.terms.map(term => [term.name, { term, page: section.page }])
     ));
-    const topicCount = units.reduce((count, unit) => count + unit.topics.length, 0);
-    const topics = units.map(unit => `<section class="core-unit">
-      <h3>${safe(unit.title)}</h3>
-      ${unit.topics.map(topic => renderCoreTopic(chapter.id, topic, available)).join("")}
-    </section>`).join("");
+    const attacks = countermeasures[chapter.id] ?? [];
+    const topics = units.map(unit => {
+      const body = unit.topics.map(topic => renderCoreTopic(chapter.id, topic, available, onlyDefenses)).join("");
+      return body ? `<section class="core-unit"><h3>${safe(unit.title)}</h3>${body}</section>` : "";
+    }).join("");
     const titleId = "essentials-title-" + chapter.id;
-    const defenses = renderDefenseStudy(chapter.id, chapterDefenses(chapter.id), true);
+    const defenses = onlyDefenses ? "" : renderDefenseStudy(chapter.id, chapterDefenses(chapter.id), true);
+    const switchLink = onlyDefenses
+      ? `<a href="#essentials/${chapter.id}">이 장의 핵심 개념도 보기</a>`
+      : `<a href="#essentials/defenses/${chapter.id}">공격·위험 ${attacks.length}개 대응책만 보기</a>`;
+    const index = onlyDefenses ? `<nav class="attack-index" aria-label="${chapter.id}장 대응책 바로가기">
+      ${attacks.map(item => attackLink(chapter.id, item)).join("")}</nav>` : "";
     return `<section class="panel essentials-chapter" id="essentials-${chapter.id}" aria-labelledby="${titleId}">
-      <header>${chapterBadge(chapter.id)}<h2 id="${titleId}" tabindex="-1">${chapter.id}장 ${safe(chapter.title)}</h2><span>${topicCount}개 주제</span></header>
-      ${topics}${defenses}
+      <header>${chapterBadge(chapter.id)}<h2 id="${titleId}" tabindex="-1">${chapter.id}장 ${safe(chapter.title)}</h2><span>${switchLink}</span></header>
+      ${index}${topics}${defenses}
     </section>`;
   }).join("");
-  return `<section class="page-intro essentials-intro"><h1>핵심</h1>
-    <p>강의 PDF 목차 순서로 주제와 그 주제에 쓰이는 핵심 기법을 묶었습니다. 용어나 쪽수를 누르면 장별 설명과 원본 도표를 볼 수 있습니다.</p>
-    <nav class="actions" aria-label="핵심 장 바로가기">${chapterLinks}</nav>
-  </section><div class="lesson-list">${content}</div>`;
+  return `<section class="page-intro essentials-intro"><h1>${onlyDefenses ? "공격별 대응책" : "핵심"}</h1>
+    <p>${onlyDefenses ? "공격 이름을 누르면 문제 상황과 대응책, PDF 원문으로 이동합니다." : "강의 PDF 순서로 핵심 개념과 공격별 대응책을 정리했습니다. 용어나 쪽수를 누르면 장별 설명과 원본 도표를 볼 수 있습니다."}</p>
+    <nav class="actions" aria-label="핵심 보기 방식">
+      <a class="button ${onlyDefenses ? "quiet" : "primary"}" href="#essentials" aria-current="${!onlyDefenses}">개념과 대응책</a>
+      <a class="button ${onlyDefenses ? "primary" : "quiet"}" href="#essentials/defenses" aria-current="${onlyDefenses}">공격별 대응책만 보기</a>
+    </nav>
+    ${onlyDefenses ? `<div class="concept-search attack-search"><label for="attack-search">5~10장 공격 이름·대응책·원문 찾기</label>
+      <input id="attack-search" type="search" placeholder="메모리 해킹, 랜섬웨어, SET 등" autocomplete="off" aria-controls="core-results">
+      <span class="muted" id="attack-status" role="status"></span></div>` : ""}
+    <nav class="actions" id="core-chapters" aria-label="핵심 장 바로가기">${chapterLinks}</nav>
+  </section><div class="lesson-list" id="core-results">${content}</div>`;
 }
 
 function durationLabel(seconds) {
@@ -753,12 +807,14 @@ function render({ preserveScroll = false } = {}) {
     active = "lectures/7";
     label = "영상 강의";
   } else if (name === "essentials") {
-    main.innerHTML = renderEssentials();
-    if (chapter) {
-      const id = "essentials-" + chapter.id;
-      scrollTarget = document.getElementById(id + "-" + param) ?? document.getElementById(id);
+    const onlyDefenses = value === "defenses";
+    const current = onlyDefenses ? chapters.find(item => item.id === Number(param)) : chapter;
+    main.innerHTML = renderEssentials(onlyDefenses);
+    if (current) {
+      const id = "essentials-" + current.id;
+      scrollTarget = document.getElementById(id + "-" + (onlyDefenses ? detail : param)) ?? document.getElementById(id);
     }
-    label = "핵심";
+    label = onlyDefenses ? "핵심 · 공격별 대응책" : "핵심";
   } else if (name === "mock") {
     main.innerHTML = renderMock();
     label = "기말 모의고사";
@@ -789,7 +845,7 @@ function render({ preserveScroll = false } = {}) {
   if (!preserveScroll) {
     if (scrollTarget) {
       scrollTarget.scrollIntoView({ block: "start" });
-      scrollTarget.querySelector("summary, h2, h4")?.focus({ preventScroll: true });
+      scrollTarget.querySelector("summary, h2, h4, h5")?.focus({ preventScroll: true });
     } else {
       main.focus({ preventScroll: true });
       window.scrollTo(0, 0);
@@ -863,15 +919,35 @@ main.addEventListener("click", event => {
 });
 
 main.addEventListener("input", event => {
-  if (event.target.id !== "concept-search") return;
+  if (!["concept-search", "attack-search"].includes(event.target.id)) return;
   const query = conceptSearchText(event.target.value);
   const words = event.target.value.split(/\s+/).map(conceptSearchText).filter(Boolean);
+  const matchesTerms = text => text.includes(query) || words.every(word => text.includes(word));
   let matches = 0;
+  if (event.target.id === "attack-search") {
+    const acronym = /^[a-z]{2,}$/i.test(event.target.value.trim());
+    for (const card of main.querySelectorAll(".attack-guide")) {
+      const topic = card.closest(".core-topic").querySelector("h4").textContent;
+      const text = topic + " " + card.textContent;
+      card.hidden = acronym
+        ? !text.toLowerCase().split(/[^a-z]+/).includes(query)
+        : !matchesTerms(conceptSearchText(text));
+      if (!card.hidden) matches++;
+    }
+    for (const group of main.querySelectorAll(".core-topic, .core-unit, .essentials-chapter")) {
+      group.hidden = !group.querySelector(".attack-guide:not([hidden])");
+    }
+    for (const index of main.querySelectorAll(".attack-index")) index.hidden = Boolean(query);
+    document.getElementById("core-chapters").hidden = Boolean(query);
+    document.getElementById("attack-status").textContent = !query ? "" : matches
+      ? `관련 공격·위험 ${matches}개를 찾았습니다.` : "검색 결과가 없습니다. 다른 용어로 찾아보세요.";
+    return;
+  }
   for (const section of main.querySelectorAll(".concept-section")) {
     const { concepts, openBeforeSearch } = section.dataset;
     if (query) {
       if (openBeforeSearch === undefined) section.dataset.openBeforeSearch = String(section.open);
-      const found = concepts.includes(query) || words.every(word => concepts.includes(word));
+      const found = matchesTerms(concepts);
       section.hidden = !found;
       section.open = found;
       matches += Number(found);
