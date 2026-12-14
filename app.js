@@ -224,26 +224,65 @@ function conceptSearchText(value) {
   return value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 }
 
-function renderConceptSource(chapter, reference) {
-  if (!reference) return "";
-  const [page, original] = reference;
-  const credit = original ? `원문: ${safe(original)}` : "관련 · 보충 설명";
-  return `<span class="concept-source">(PDF ${chapter}장 ${page}쪽 ${credit})</span>`;
+// A term can span more than one slide. Additional citations follow the
+// primary [page, quotation, heading] as separate tuples.
+function conceptReferences(chapter, names) {
+  return names.flatMap(name => {
+    const reference = studySources[chapter]?.[name];
+    if (!reference) return [];
+    const parts = [reference, ...reference.slice(3)];
+    return parts.map(([page, original, heading]) => ({
+      page, original, subject: heading || name,
+      // With a separate citation for each table row, its row heading is already specific.
+      term: names.length > 1 && parts.length === 1 ? name : null
+    }));
+  });
+}
+
+// A comparison can cite several glossary terms. Keep each subject with its own
+// passage, and show a shared passage only once when the PDF defines both together.
+function renderConceptSources(chapter, references) {
+  const passages = new Map();
+  for (const { page, original, subject, term } of references) {
+    const key = page + ":" + (original || subject);
+    if (!passages.has(key)) passages.set(key, { page, original, subjects: new Set(), term });
+    const passage = passages.get(key);
+    passage.subjects.add(subject);
+    if (passage.term !== term) passage.term = null;
+  }
+  if (!passages.size) return "";
+  const rows = Array.from(passages.values(), ({ page, original, subjects, term }) => {
+    const subject = [...subjects].join(" · ");
+    const showTerm = term && !subject.includes(term);
+    const lines = original?.split(/\s*•\s*|\n+/).map(line => line.trim()).filter(Boolean) ?? [];
+    const quote = lines.length > 1
+      ? `<ul>${lines.map(line => `<li>${safe(line)}</li>`).join("")}</ul>`
+      : safe(lines[0]);
+    const credit = original ? "원문" : "관련";
+    return `<div class="concept-source">
+      <div class="source-subject">
+        <strong>${safe(showTerm ? term : subject)}</strong>
+        ${showTerm ? `<span class="source-heading">${safe(subject)}</span>` : ""}
+        <span>(PDF ${chapter}장 ${page}쪽 ${credit})</span>
+      </div>
+      ${original ? `<blockquote>${quote}</blockquote>` : '<span class="muted">개념 이해를 위한 보충 설명입니다.</span>'}
+    </div>`;
+  });
+  return `<div class="concept-sources">${rows.join("")}</div>`;
 }
 
 function renderConceptTerm(chapter, term, href) {
   const name = safe(term.label ?? term.name);
   const label = href ? `<a href="${href}">${name}</a>` : name;
-  const source = renderConceptSource(chapter, studySources[chapter]?.[term.name]);
-  return `<div><dt>${label}</dt><dd>${safe(term.definition)} ${source}</dd></div>`;
+  const sources = renderConceptSources(chapter, conceptReferences(chapter, term.sources ?? [term.name]));
+  return `<div><dt>${label}</dt><dd>${safe(term.definition)}</dd>${sources ? `<dd class="term-sources">${sources}</dd>` : ""}</div>`;
 }
 
 function chapterDefenses(chapter) {
   const sections = sourceConcepts[chapter] ?? [];
   return (defenseGuides[chapter] ?? []).map(guide => {
-    const references = guide.terms.map(term => studySources[chapter]?.[term]).filter(Boolean).sort((a, b) => a[0] - b[0]);
     const section = sections.find(item => item.terms.some(term => term.name === guide.terms[0]));
-    return { ...guide, references, page: section?.page };
+    return { ...guide, page: section?.page };
   });
 }
 
@@ -253,7 +292,7 @@ function renderDefenseStudy(chapter, guides, inEssentials = false) {
     const name = safe(guide.title);
     const title = inEssentials && guide.page
       ? `<a href="${chapterUrl(chapter, "learn", "p" + guide.page)}">${name}</a>` : name;
-    const sources = guide.references.map(reference => renderConceptSource(chapter, reference)).join(" ");
+    const references = conceptReferences(chapter, guide.terms).sort((a, b) => a.page - b.page);
     return `<article class="defense-card">
       <h4>${title}</h4>
       <dl class="defense-facts">
@@ -262,7 +301,7 @@ function renderDefenseStudy(chapter, guides, inEssentials = false) {
         <div><dt>대응 방법</dt><dd>${safe(guide.method)}</dd></div>
         <div><dt>효과와 한계</dt><dd>${safe(guide.effect)}</dd></div>
       </dl>
-      ${sources ? `<p class="defense-sources">${sources}</p>` : ""}
+      ${renderConceptSources(chapter, references)}
     </article>`;
   }).join("");
   return inEssentials
@@ -272,7 +311,6 @@ function renderDefenseStudy(chapter, guides, inEssentials = false) {
 
 function renderConcepts(chapter, sourcePage) {
   const sections = [...(sourceConcepts[chapter.id] ?? [])];
-  const references = studySources[chapter.id] ?? {};
   const defenses = chapterDefenses(chapter.id);
   const figures = [...figuresByChapter.get(chapter.id).values()].sort((a, b) => a.page - b.page);
   const lessons = chapter.lessons.map((lesson, index) => ({ lesson, index, page: lessonSourcePage(lesson) }));
@@ -294,7 +332,8 @@ function renderConcepts(chapter, sourcePage) {
     const defenseKeywords = relatedDefenses.length
       ? ["보호·방어", ...relatedDefenses.flatMap(guide => [guide.title, guide.problem.name])] : [];
     const termKeywords = section.terms.flatMap(term => [
-      term.name, term.label, ...(term.aliases ?? []), references[term.name]?.[1]
+      term.name, term.label, ...(term.aliases ?? []), ...conceptReferences(chapter.id, term.sources ?? [term.name])
+        .flatMap(({ subject, original }) => [subject, original])
     ]).filter(Boolean);
     const topicKeywords = (coreTopics[chapter.id] ?? []).flatMap(unit => unit.topics
       .filter(topic => includesPage(section, topic.page) || includesPage(topic, section.page))

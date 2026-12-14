@@ -163,7 +163,21 @@ progress::-moz-progress-bar { background: #16818a; }
 .concept-glossary dt { font-weight: 800; color: #19556a; }
 .concept-glossary dd { margin: 0; color: #263d54; }
 .concept-glossary dt, .concept-glossary dd { word-break: keep-all; overflow-wrap: anywhere; }
-.concept-source { color: #445c70; font-size: .86em; font-weight: 650; }
+.term-sources { grid-column: 1 / -1; }
+.concept-sources { container-type: inline-size; padding: 0 12px; border-left: 3px solid #9ac6cc; background: #f5f9fb; border-radius: 0 7px 7px 0; }
+.concept-source { display: grid; grid-template-columns: minmax(132px, 25%) minmax(0, 1fr); align-items: start; gap: 3px 15px; padding-block: 7px; color: #324c60; font-size: .92rem; line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere; }
+.concept-source + .concept-source { border-top: 1px solid #d9e6ec; }
+.source-subject strong { color: #125666; font-weight: 800; }
+.source-subject span { display: inline-block; font-size: .8rem; color: #526a7a; }
+.source-subject .source-heading { color: #345c68; font-size: .86rem; }
+.concept-source blockquote, .concept-source ul { margin: 0; }
+.concept-source ul { padding-left: 1.2em; }
+.concept-source li::marker { color: #377d87; }
+.concept-source li + li { margin-top: 3px; }
+@container (max-width: 540px) {
+  .concept-source { grid-template-columns: minmax(0, 1fr); }
+  .source-subject strong { margin-right: 3px; }
+}
 .defense-tag { display: inline-block; margin-left: 4px; color: #286657; font-size: .74rem; font-weight: 700; white-space: nowrap; }
 .defense-study { margin: 12px 0 3px; padding: 12px; border: 1px solid #cde4dc; border-radius: 10px; background: #f0f8f5; }
 .defense-study h3 { color: #194f44; font-size: .98rem; }
@@ -182,7 +196,7 @@ progress::-moz-progress-bar { background: #16818a; }
 .defense-problem { margin-bottom: 3px; padding: 4px 0 7px; border-bottom: 1px solid #ece3d8; }
 .defense-problem dt, .defense-problem strong { color: #75451c; }
 .defense-problem strong { margin-right: .32em; }
-.defense-sources { margin-top: 7px; font-size: .88rem; }
+.defense-card .concept-sources { margin-top: 7px; border-color: #a5cfc3; background: #f4faf8; }
 .essentials-intro { border-top: 4px solid #24818b; }
 .essentials-chapter { scroll-margin-top: 18px; }
 .essentials-chapter header { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; padding-bottom: 11px; border-bottom: 1px solid #e5edf5; }
