@@ -809,7 +809,7 @@ function render({ preserveScroll = false } = {}) {
     active = "lectures/7";
     label = "영상 강의";
   } else if (name === "glossary") {
-    main.innerHTML = renderGlossary(chapter, value === "core");
+    main.innerHTML = renderGlossary(chapter, value === "core", value === "reverse" || param === "reverse");
     bindGlossary();
     label = "암기용 용어집";
   } else if (name === "essentials") {

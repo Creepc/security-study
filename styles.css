@@ -212,7 +212,32 @@ progress::-moz-progress-bar { background: #16818a; }
 .glossary-row dt small { font-weight: 500; display: block; color: var(--muted); font-size: .79rem; margin-top: 3px; }
 .glossary-row dt small b { color: #155e48; background: #e5f5ed; padding: 1px 5px; border-radius: 4px; }
 .glossary-passage + .glossary-passage { margin-top: 5px; }
-.glossary-passage strong { color: #145c62; margin-right: .3em; }
+.glossary-passage strong { display: block; color: #145c62; font-size: .89rem; margin-bottom: 2px; }
+.glossary-alias { display: block; font-size: .86rem; color: #476178; font-weight: 600; }
+.glossary-figure { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 5px; }
+.glossary-figure summary, .glossary-note summary { cursor: pointer; font-weight: 700; font-size: .9rem; }
+.glossary-figure summary { color: #165d65; }
+.glossary-figure a { display: block; margin: 12px auto; text-align: center; color: #15596c; font-size: .86rem; text-decoration: underline; }
+.glossary-figure img { display: block; width: auto; max-width: 100%; max-height: 550px; margin: 0 auto 6px; }
+.glossary-modes { display: inline-flex; max-width: 100%; padding: 4px; margin-top: 13px; border-radius: 11px; background: var(--bg); }
+.glossary-modes button { background: transparent; color: #385570; font-size: .91rem; font-weight: 700; padding: 9px 18px; border: 0; border-radius: 8px; }
+.glossary-modes [aria-pressed="true"] { background: #0b6873; color: white; }
+#term-practice { padding: clamp(17px, 3vw, 30px); scroll-margin-block: 12px; }
+.term-top, .term-nav, #term-guess { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.term-top { color: var(--muted); font-size: .9rem; }
+.term-top strong { color: #135f64; font-variant-numeric: tabular-nums; }
+.term-top button { margin-left: auto; min-height: 36px; padding-block: 6px; }
+#term-practice h2 { font-size: 1.38rem; margin: 11px 0 14px; }
+.term-clue { padding: 16px; margin: 12px 0 16px; line-height: 1.8; font-size: 1.03rem; background: #f2f8fa; border-left: 3px solid #78b9ba; border-radius: 0 8px 8px 0; overflow-wrap: anywhere; word-break: keep-all; }
+.term-blank { display: inline-block; vertical-align: .09em; border-bottom: 2px solid #448f94; color: transparent; background: #d9eded; width: 4.7em; height: 1.25em; border-radius: 3px 3px 0 0; margin-inline: 3px; user-select: none; }
+.term-clue .glossary-note { margin-top: 9px; }
+#term-guess input { min-width: 0; flex: 1 1 245px; padding: 10px 12px; border: 1px solid #aabbce; border-radius: 8px; }
+#term-guess input:read-only { background: #f6f9fb; }
+#term-answer { margin-top: 18px; }
+#term-answer > span { color: #45605b; font-size: .88rem; }
+#term-answer h3 { font-size: 1.27rem; color: #115c52; margin: 3px 0; }
+#term-answer a { color: #345872; font-size: .91rem; text-decoration: underline; }
+.term-nav { margin-top: 17px; justify-content: space-between; }
 .glossary-passage ul { margin: 0; padding-left: 1.18em; }
 .glossary-note { color: #69481c; font-size: .91rem; }
 .glossary-note b { display: inline-block; margin-right: 4px; font-size: .8rem; }
@@ -382,6 +407,12 @@ textarea { resize: vertical; }
   .core-topic, .attack-guide { scroll-margin-top: 156px; }
 }
 @media (max-width: 630px) {
+  .glossary-modes { display: flex; }
+  .glossary-modes button { flex: 1; font-size: .83rem; padding: 10px 2px; word-break: keep-all; }
+  #term-guess button { flex: 1 0 auto; }
+  #term-practice { scroll-margin-top: 116px; }
+  .term-clue { padding: 12px; }
+  .glossary-alias { display: inline; margin-left: 5px; }
   .glossary-tools label:nth-child(-n+2) { flex-basis: 100%; }
   .glossary-tools { row-gap: 6px; }
   .glossary-row dt small { display: inline-block; margin-left: 6px; }
