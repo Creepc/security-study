@@ -94,7 +94,7 @@ function updateReviewCount() {
 
 function renderNavigation(active) {
   const links = [
-    ["home", "⌂", "학습 홈"], ["essentials", "◆", "핵심"], ["lectures/7", "▸", "영상 강의"], ["cram", "★", "벼락치기"], ["practice", "✓", "문제은행"],
+    ["home", "⌂", "학습 홈"], ["essentials", "◆", "핵심"], ["glossary", "≡", "암기용 용어집"], ["lectures/7", "▸", "영상 강의"], ["cram", "★", "벼락치기"], ["practice", "✓", "문제은행"],
     ["mock", "▤", "기말 모의고사"], ["review", "↻", "오답 노트"]
   ];
   const primary = links.map(([key, icon, label]) => `<a class="nav-link" href="#${key}" ${active === key ? 'aria-current="page"' : ""}><span class="nav-icon" aria-hidden="true">${icon}</span>${label}</a>`).join("");
@@ -386,6 +386,7 @@ function renderConcepts(chapter, sourcePage) {
   }).join("");
   return `<section class="concept-toolbar" aria-labelledby="concept-title">
     <h2 id="concept-title">강의 PDF 순서</h2>
+    <a class="button quiet" href="#glossary/${chapter.id}">이 장의 암기용 용어집</a>
     <div class="concept-search"><label for="concept-search">이 장의 시험 용어 찾기</label>
       <input id="concept-search" type="search" placeholder="용어 이름을 입력하세요" autocomplete="off" aria-controls="concept-results">
       <span class="muted" id="concept-status" role="status"></span>
@@ -444,6 +445,7 @@ function renderEssentials(onlyDefenses = false) {
     <nav class="actions" aria-label="핵심 보기 방식">
       <a class="button ${onlyDefenses ? "quiet" : "primary"}" href="#essentials" aria-current="${!onlyDefenses}">개념과 대응책</a>
       <a class="button ${onlyDefenses ? "primary" : "quiet"}" href="#essentials/defenses" aria-current="${onlyDefenses}">공격별 대응책만 보기</a>
+      <a class="button quiet" href="#glossary/core">핵심 용어 암기</a>
     </nav>
     ${onlyDefenses ? `<div class="concept-search attack-search"><label for="attack-search">5~10장 공격 이름·대응책·원문 찾기</label>
       <input id="attack-search" type="search" placeholder="메모리 해킹, 랜섬웨어, SET 등" autocomplete="off" aria-controls="core-results">
@@ -806,6 +808,10 @@ function render({ preserveScroll = false } = {}) {
     main.innerHTML = renderLectures(chapter ?? chapters.find(item => item.id === 7));
     active = "lectures/7";
     label = "영상 강의";
+  } else if (name === "glossary") {
+    main.innerHTML = renderGlossary(chapter, value === "core");
+    bindGlossary();
+    label = "암기용 용어집";
   } else if (name === "essentials") {
     const onlyDefenses = value === "defenses";
     const current = onlyDefenses ? chapters.find(item => item.id === Number(param)) : chapter;

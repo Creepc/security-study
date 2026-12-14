@@ -198,6 +198,26 @@ progress::-moz-progress-bar { background: #16818a; }
 .defense-problem strong { margin-right: .32em; }
 .defense-card .concept-sources { margin-top: 7px; border-color: #a5cfc3; background: #f4faf8; }
 .essentials-intro { border-top: 4px solid #24818b; }
+.glossary-intro .actions { margin-top: 13px; }
+.glossary-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 18px; border-top: 1px solid var(--line); padding-top: 15px; margin-top: 17px; }
+.glossary-tools label { font-weight: 700; font-size: .85rem; color: #203e54; min-width: 0; }
+.glossary-tools label:nth-child(2) { flex: 1 1 220px; }
+.glossary-tools label:nth-child(n+3) { display: flex; align-items: center; min-height: 43px; cursor: pointer; gap: 7px; }
+.glossary-tools select, .glossary-tools input[type="search"] { display: block; margin-top: 4px; width: 100%; min-height: 43px; padding: 8px 11px; border: 1px solid #adbdce; border-radius: 8px; color: var(--ink); background: white; font-family: inherit; font-weight: 400; font-size: .94rem; }
+.glossary-tools input[type="checkbox"] { accent-color: var(--accent); width: 18px; height: 18px; margin: 0; }
+#glossary-status { color: #16645d; font-size: .88rem; font-weight: 700; }
+.glossary-chapter h2 { display: flex; align-items: center; gap: 10px; font-size: 1.4rem; }
+.glossary-group h3 { padding: 7px 10px; background: #e5f3f1; color: #144f49; font-size: 1rem; border-radius: 6px; margin: 17px 0 3px; }
+.glossary-row dt a { text-decoration: underline; text-decoration-color: #adcad2; text-underline-offset: .2em; }
+.glossary-row dt small { font-weight: 500; display: block; color: var(--muted); font-size: .79rem; margin-top: 3px; }
+.glossary-row dt small b { color: #155e48; background: #e5f5ed; padding: 1px 5px; border-radius: 4px; }
+.glossary-passage + .glossary-passage { margin-top: 5px; }
+.glossary-passage strong { color: #145c62; margin-right: .3em; }
+.glossary-passage ul { margin: 0; padding-left: 1.18em; }
+.glossary-note { color: #69481c; font-size: .91rem; }
+.glossary-note b { display: inline-block; margin-right: 4px; font-size: .8rem; }
+.glossary-reveal { border: 1px solid #bedad8; border-radius: 7px; font-size: .86rem; font-weight: 700; padding: 7px 15px; background: #eff8f7; color: #135c5b; }
+.glossary-reveal[aria-expanded="true"] { margin-bottom: 6px; }
 .essentials-chapter { scroll-margin-top: 18px; }
 .essentials-chapter header { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; padding-bottom: 11px; border-bottom: 1px solid #e5edf5; }
 .essentials-chapter header > span:last-child { margin-left: auto; color: var(--muted); font-size: .85rem; white-space: nowrap; }
@@ -362,6 +382,9 @@ textarea { resize: vertical; }
   .core-topic, .attack-guide { scroll-margin-top: 156px; }
 }
 @media (max-width: 630px) {
+  .glossary-tools label:nth-child(-n+2) { flex-basis: 100%; }
+  .glossary-tools { row-gap: 6px; }
+  .glossary-row dt small { display: inline-block; margin-left: 6px; }
   .dashboard-lower { grid-template-columns: 1fr; }
   .cram-layout { grid-template-columns: 1fr; }
   .concept-glossary > div { grid-template-columns: 1fr; gap: 3px; }
