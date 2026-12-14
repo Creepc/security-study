@@ -94,7 +94,7 @@ function updateReviewCount() {
 
 function renderNavigation(active) {
   const links = [
-    ["home", "⌂", "학습 홈"], ["essentials", "◆", "핵심"], ["glossary", "≡", "암기용 용어집"], ["lectures/7", "▸", "영상 강의"], ["cram", "★", "벼락치기"], ["practice", "✓", "문제은행"],
+    ["home", "⌂", "학습 홈"], ["essentials", "◆", "핵심"], ["key-questions", "Q", "핵심문제"], ["glossary", "≡", "암기용 용어집"], ["lectures/7", "▸", "영상 강의"], ["cram", "★", "벼락치기"], ["practice", "✓", "문제은행"],
     ["mock", "▤", "기말 모의고사"], ["review", "↻", "오답 노트"]
   ];
   const primary = links.map(([key, icon, label]) => `<a class="nav-link" href="#${key}" ${active === key ? 'aria-current="page"' : ""}><span class="nav-icon" aria-hidden="true">${icon}</span>${label}</a>`).join("");
@@ -125,8 +125,8 @@ function renderHome() {
   return `<section class="hero">
       <div class="hero-copy"><div class="hero-kicker">5~10장 기말고사 범위</div>
       <h1>컴퓨터보안 기말고사</h1>
-      <p class="hero-description">짧은 영상으로 원리를 이해하고, 기출 유형에 맞춰 계산하고 설명해 보세요.</p>
-      <div class="actions"><a class="button light" href="#essentials">핵심 개념 보기</a><a class="button ghost" href="#lectures/7"><span aria-hidden="true">▸</span> 영상 강의 먼저 보기</a><a class="button ghost" href="#cram">벼락치기</a></div></div>${icon}
+      <p class="hero-description">강의 영상으로 원리를 이해하고, 핵심문제와 모범답안으로 계산과 서술을 연습해 보세요.</p>
+      <div class="actions"><a class="button light" href="#essentials">핵심 개념 보기</a><a class="button ghost" href="#key-questions">핵심문제와 정답</a><a class="button ghost" href="#lectures/7"><span aria-hidden="true">▸</span> 영상 강의 먼저 보기</a><a class="button ghost" href="#cram">벼락치기</a></div></div>${icon}
     </section>
     <div class="dashboard-lower">
       <section class="section"><div class="section-head"><div><h2>장별 학습</h2><p class="muted">PDF 순서로 개념, 원본 그림과 표, 유형별 문제를 공부하세요.</p></div></div><div class="chapter-grid">${cards}</div></section>
@@ -446,6 +446,7 @@ function renderEssentials(onlyDefenses = false) {
       <a class="button ${onlyDefenses ? "quiet" : "primary"}" href="#essentials" aria-current="${!onlyDefenses}">개념과 대응책</a>
       <a class="button ${onlyDefenses ? "primary" : "quiet"}" href="#essentials/defenses" aria-current="${onlyDefenses}">공격별 대응책만 보기</a>
       <a class="button quiet" href="#glossary/core">핵심 용어 암기</a>
+      <a class="button quiet" href="#key-questions">핵심문제와 정답</a>
     </nav>
     ${onlyDefenses ? `<div class="concept-search attack-search"><label for="attack-search">5~10장 공격 이름·대응책·원문 찾기</label>
       <input id="attack-search" type="search" placeholder="메모리 해킹, 랜섬웨어, SET 등" autocomplete="off" aria-controls="core-results">
@@ -535,7 +536,7 @@ function renderPractice() {
   return `<section class="page-intro practice-intro"><h1>문제은행 <span>${bank.length}문제</span></h1>
       <p>10문제씩 풀고 바로 해설을 읽어 보세요. 다시 시작하면 유형별로 아직 안 푼 문제를 먼저 고릅니다.</p>
       <div class="actions practice-formats">${formats}</div>
-      <div class="actions"><a class="button primary" href="${quizUrl("mixed", "all", "all", "round")}">전 범위 10문제 연습</a><a class="button quiet" href="#mock">12문제 모의고사</a><a class="button quiet" href="#cram">벼락치기</a></div>
+      <div class="actions"><a class="button primary" href="${quizUrl("mixed", "all", "all", "round")}">전 범위 10문제 연습</a><a class="button quiet" href="#key-questions">핵심문제와 정답</a><a class="button quiet" href="#mock">12문제 모의고사</a><a class="button quiet" href="#cram">벼락치기</a></div>
     </section><div class="section-head"><h2>장별로 연습</h2></div><div class="chapter-grid">${cards}</div>`;
 }
 
@@ -808,6 +809,10 @@ function render({ preserveScroll = false } = {}) {
     main.innerHTML = renderLectures(chapter ?? chapters.find(item => item.id === 7));
     active = "lectures/7";
     label = "영상 강의";
+  } else if (name === "key-questions") {
+    main.innerHTML = renderKeyQuestions(value);
+    bindKeyQuestions();
+    label = "핵심문제";
   } else if (name === "glossary") {
     main.innerHTML = renderGlossary(chapter, value === "core", value === "reverse" || param === "reverse");
     bindGlossary();
